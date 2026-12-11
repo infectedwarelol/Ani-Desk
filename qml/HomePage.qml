@@ -12,7 +12,7 @@ FocusScope {
     readonly property int rowPageJump: 3
     readonly property int rowCacheBuffer: Theme.cardFootprintHeight + Theme.space5 + Theme.space3 + Theme.space2
     readonly property var localRowKeys: ["continueWatching", "favorites", "history"]
-    readonly property bool scrolled: rowList.contentY > Theme.space2
+    readonly property bool scrolled: rowList.contentY - rowList.originY > Theme.space2
     readonly property var heroBanner: rowList.headerItem
     readonly property bool homeFailed: {
         const rows = library.homeRows || []
