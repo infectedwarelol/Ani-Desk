@@ -132,6 +132,15 @@ QStringList parseEpisodeNumbers(const QStringList &lines)
     return episodes;
 }
 
+QString sanitizedQuery(const QString &query)
+{
+    qsizetype start = 0;
+    while (start < query.size() && (query.at(start) == QLatin1Char('-') || query.at(start).isSpace())) {
+        ++start;
+    }
+    return query.mid(start).trimmed();
+}
+
 QString runtimeDirectoryPath()
 {
     const QString directory = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ani-desk");
@@ -179,35 +188,38 @@ AniCliBackend::~AniCliBackend()
     cancel();
 }
 
-void AniCliBackend::searchAnime(const QString &query, const AniCliOptions &options)
+void AniCliBackend::searchAnime(const QString &rawQuery, const AniCliOptions &options)
 {
     cancel();
-    if (!requireBinary()) {
+    const QString query = sanitizedQuery(rawQuery);
+    if (!requireBinary() || !requireQuery(query)) {
         return;
     }
     const QString capturePath = nextCapturePath();
-    launch({query}, buildEnvironment(options, capturePath, QString()), SearchTimeoutMilliseconds, [this, capturePath, query](const ProcessRunner::Outcome &outcome) {
+    launch({query}, capturePath, buildEnvironment(options, capturePath, QString()), SearchTimeoutMilliseconds, [this, capturePath, query](const ProcessRunner::Outcome &outcome) {
         handleSearchOutcome(outcome, capturePath, query);
     });
 }
 
-void AniCliBackend::listEpisodes(const QString &query, int index, const AniCliOptions &options)
+void AniCliBackend::listEpisodes(const QString &rawQuery, int index, const AniCliOptions &options)
 {
     cancel();
-    if (!requireBinary()) {
+    const QString query = sanitizedQuery(rawQuery);
+    if (!requireBinary() || !requireQuery(query)) {
         return;
     }
     const QString capturePath = nextCapturePath();
     const QStringList arguments{QStringLiteral("-S"), QString::number(index), query};
-    launch(arguments, buildEnvironment(options, capturePath, QString()), EpisodesTimeoutMilliseconds, [this, capturePath](const ProcessRunner::Outcome &outcome) {
+    launch(arguments, capturePath, buildEnvironment(options, capturePath, QString()), EpisodesTimeoutMilliseconds, [this, capturePath](const ProcessRunner::Outcome &outcome) {
         handleEpisodesOutcome(outcome, capturePath);
     });
 }
 
-void AniCliBackend::playEpisode(const QString &query, int index, const QString &episode, const AniCliOptions &options)
+void AniCliBackend::playEpisode(const QString &rawQuery, int index, const QString &episode, const AniCliOptions &options)
 {
     cancel();
-    if (!requireBinary()) {
+    const QString query = sanitizedQuery(rawQuery);
+    if (!requireBinary() || !requireQuery(query)) {
         return;
     }
 
@@ -239,7 +251,8 @@ void AniCliBackend::playEpisode(const QString &query, int index, const QString &
     m_playerReady = false;
     m_playbackClock.start();
     m_socketPollTimer.start();
-    launch(arguments, buildEnvironment(options, nextCapturePath(), playerFlags), 0, [this](const ProcessRunner::Outcome &outcome) {
+    const QString capturePath = nextCapturePath();
+    launch(arguments, capturePath, buildEnvironment(options, capturePath, playerFlags), 0, [this](const ProcessRunner::Outcome &outcome) {
         handlePlaybackOutcome(outcome);
     });
 }
@@ -263,6 +276,15 @@ bool AniCliBackend::requireBinary()
     return false;
 }
 
+bool AniCliBackend::requireQuery(const QString &query)
+{
+    if (!query.isEmpty()) {
+        return true;
+    }
+    emit failed(makeError(QStringLiteral("noResults"), QStringLiteral("Nothing to search"), QStringLiteral("Enter a title to search for.")));
+    return false;
+}
+
 QString AniCliBackend::nextCapturePath()
 {
     return runtimeDirectoryPath() + QStringLiteral("/capture-%1-%2.txt").arg(QCoreApplication::applicationPid()).arg(m_captureSequence++);
@@ -283,11 +305,11 @@ QProcessEnvironment AniCliBackend::buildEnvironment(const AniCliOptions &options
     return environment;
 }
 
-void AniCliBackend::launch(const QStringList &arguments, const QProcessEnvironment &environment, int timeoutMilliseconds, OutcomeHandler handler)
+void AniCliBackend::launch(const QStringList &arguments, const QString &capturePath, const QProcessEnvironment &environment, int timeoutMilliseconds, OutcomeHandler handler)
 {
     auto *runner = new ProcessRunner(this);
     m_activeRunner = runner;
-    connect(runner, &ProcessRunner::finished, this, [this, runner, handler = std::move(handler)](const ProcessRunner::Outcome &outcome) {
+    connect(runner, &ProcessRunner::finished, this, [this, runner, capturePath, handler = std::move(handler)](const ProcessRunner::Outcome &outcome) {
         if (m_activeRunner == runner) {
             m_activeRunner = nullptr;
         }
@@ -295,6 +317,7 @@ void AniCliBackend::launch(const QStringList &arguments, const QProcessEnvironme
         if (!outcome.cancelled) {
             handler(outcome);
         }
+        QFile::remove(capturePath);
     });
     runner->start(QStandardPaths::findExecutable(aniCliName), arguments, environment, timeoutMilliseconds);
 }

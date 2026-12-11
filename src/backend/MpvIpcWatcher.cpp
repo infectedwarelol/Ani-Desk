@@ -5,6 +5,7 @@
 
 namespace
 {
+constexpr qsizetype MaximumBufferedBytes = 1024 * 1024;
 const QByteArray observeTimePosition = QByteArrayLiteral("{\"command\":[\"observe_property\",1,\"time-pos\"]}\n");
 const QByteArray observeDuration = QByteArrayLiteral("{\"command\":[\"observe_property\",2,\"duration\"]}\n");
 }
@@ -37,6 +38,10 @@ double MpvIpcWatcher::durationSeconds() const
 void MpvIpcWatcher::handleReadyRead()
 {
     m_buffer.append(m_socket.readAll());
+    if (m_buffer.size() > MaximumBufferedBytes) {
+        m_buffer.clear();
+        return;
+    }
     qsizetype newlineIndex = m_buffer.indexOf('\n');
     while (newlineIndex >= 0) {
         processLine(m_buffer.left(newlineIndex));

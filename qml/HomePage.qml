@@ -51,15 +51,6 @@ FocusScope {
         return row.loaded === true && (row.items || []).length === 0
     }
 
-    function findRow(key) {
-        const rows = library.homeRows || []
-        for (let index = 0; index < rows.length; ++index) {
-            if (rows[index].key === key)
-                return rows[index]
-        }
-        return {}
-    }
-
     function truncateRowKeysFrom(start) {
         if (rowKeysModel.count > start)
             rowKeysModel.remove(start, rowKeysModel.count - start)
@@ -161,7 +152,16 @@ FocusScope {
         delegate: PosterRow {
             required property string key
 
-            readonly property var rowState: home.findRow(key)
+            property var rowState: library.homeRow(key)
+
+            Connections {
+                target: library
+
+                function onHomeRowChanged(changedKey) {
+                    if (changedKey === key)
+                        rowState = library.homeRow(key)
+                }
+            }
 
             Component.onCompleted: {
                 if (library.loadHomeRow !== undefined)

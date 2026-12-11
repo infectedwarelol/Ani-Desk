@@ -47,10 +47,14 @@ LibraryController::LibraryController(QObject *parent)
     connect(&m_episodeMetadata, &EpisodeMetadata::detailsLoaded, this, &LibraryController::episodeDetailsLoaded);
     connect(&m_artwork, &ArtworkResolver::lookupStarted, this, &LibraryController::handleArtworkLookupStarted);
     connect(&m_artwork, &ArtworkResolver::lookupFinished, this, &LibraryController::handleArtworkLookupFinished);
-    connect(&m_home, &HomeCatalog::rowsChanged, this, [this]() {
-        emit homeRowsChanged();
-        emit trendingChanged();
-        emit popularChanged();
+    connect(&m_home, &HomeCatalog::rowsChanged, this, &LibraryController::homeRowsChanged);
+    connect(&m_home, &HomeCatalog::rowChanged, this, [this](const QString &key) {
+        emit homeRowChanged(key);
+        if (key == trendingRowKey) {
+            emit trendingChanged();
+        } else if (key == popularSeasonRowKey) {
+            emit popularChanged();
+        }
     });
 }
 
@@ -148,9 +152,10 @@ void LibraryController::setSkipIntro(bool skipIntro)
 void LibraryController::search(const QString &query)
 {
     const QString trimmedQuery = query.trimmed();
-    if (m_busy || trimmedQuery.isEmpty()) {
+    if (m_playing || trimmedQuery.isEmpty()) {
         return;
     }
+    abandonPendingOperation();
     m_pendingQuery = trimmedQuery;
     beginOperation(Operation::Searching, QStringLiteral("Searching for %1...").arg(trimmedQuery));
     m_backend.searchAnime(trimmedQuery, currentOptions());
@@ -158,9 +163,10 @@ void LibraryController::search(const QString &query)
 
 void LibraryController::openShow(const QVariantMap &show)
 {
-    if (m_busy) {
+    if (m_playing) {
         return;
     }
+    abandonPendingOperation();
     m_pendingShow = show;
     const QString query = show.value(QStringLiteral("query")).toString();
     const int index = show.value(QStringLiteral("index")).toInt();
@@ -205,6 +211,16 @@ void LibraryController::cancel()
     }
 }
 
+void LibraryController::abandonPendingOperation()
+{
+    if (m_busy && !m_playing) {
+        m_backend.cancel();
+        m_artwork.cancel();
+        m_operation = Operation::Idle;
+        setBusy(false);
+    }
+}
+
 void LibraryController::toggleFavorite(const QVariantMap &show)
 {
     const QString title = show.value(QStringLiteral("title")).toString();
@@ -245,6 +261,11 @@ void LibraryController::refreshHome()
 void LibraryController::loadHomeRow(const QString &key)
 {
     m_home.loadRow(key, false);
+}
+
+QVariantMap LibraryController::homeRow(const QString &key) const
+{
+    return m_home.row(key);
 }
 
 void LibraryController::setBusy(bool busy, const QString &message)

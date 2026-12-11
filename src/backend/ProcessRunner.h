@@ -39,6 +39,7 @@ private:
     void handleFinished(int exitCode, QProcess::ExitStatus exitStatus);
     void handleStartFailure(const QString &errorText);
     void expireTimeout();
+    void killProcessGroup();
     void closeTerminal();
 
     QProcess m_process;

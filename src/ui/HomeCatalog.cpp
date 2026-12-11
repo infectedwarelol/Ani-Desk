@@ -25,6 +25,18 @@ HomeRow localRow(const QString &key, const QString &title, const QString &kind =
     return row;
 }
 
+QVariantMap rowToMap(const HomeRow &row)
+{
+    QVariantMap entry;
+    entry.insert(QStringLiteral("key"), row.key);
+    entry.insert(QStringLiteral("title"), row.title);
+    entry.insert(QStringLiteral("kind"), row.kind);
+    entry.insert(QStringLiteral("items"), row.items);
+    entry.insert(QStringLiteral("loading"), row.loading);
+    entry.insert(QStringLiteral("loaded"), row.loaded);
+    return entry;
+}
+
 HomeRow remoteRow(const QString &key, const QString &title)
 {
     HomeRow row;
@@ -39,18 +51,18 @@ HomeCatalog::HomeCatalog(AniListClient &anilist, QObject *parent)
     , m_anilist(anilist)
 {
     m_rows.append(localRow(continueWatchingKey, QStringLiteral("Continue watching"), QStringLiteral("progress")));
-    m_rows.append(localRow(favoritesKey, QStringLiteral("Favorites")));
-    m_rows.append(remoteRow(trendingRowKey, QStringLiteral("Trending")));
+    m_rows.append(localRow(favoritesKey, QStringLiteral("My list")));
+    m_rows.append(remoteRow(trendingRowKey, QStringLiteral("Trending now")));
     m_rows.append(remoteRow(popularSeasonRowKey, QStringLiteral("Popular this season")));
     m_rows.append(remoteRow(QStringLiteral("airingNow"), QStringLiteral("Airing now")));
-    m_rows.append(remoteRow(QStringLiteral("topRated"), QStringLiteral("Top rated")));
-    m_rows.append(remoteRow(QStringLiteral("upcoming"), QStringLiteral("Upcoming")));
+    m_rows.append(remoteRow(QStringLiteral("topRated"), QStringLiteral("Top rated of all time")));
+    m_rows.append(remoteRow(QStringLiteral("upcoming"), QStringLiteral("Upcoming next season")));
     const QStringList genres{QStringLiteral("Action"), QStringLiteral("Romance"), QStringLiteral("Comedy"),
                              QStringLiteral("Fantasy"), QStringLiteral("Slice of Life"), QStringLiteral("Sci-Fi")};
     for (const QString &genre : genres) {
         m_rows.append(remoteRow(genreKeyPrefix + genre, genre));
     }
-    m_rows.append(localRow(historyKey, QStringLiteral("History")));
+    m_rows.append(localRow(historyKey, QStringLiteral("Recently watched")));
 
     connect(&m_anilist, &AniListClient::pageFetched, this, &HomeCatalog::handlePageFetched);
 }
@@ -60,16 +72,15 @@ QVariantList HomeCatalog::rows() const
     QVariantList result;
     result.reserve(m_rows.size());
     for (const HomeRow &row : m_rows) {
-        QVariantMap entry;
-        entry.insert(QStringLiteral("key"), row.key);
-        entry.insert(QStringLiteral("title"), row.title);
-        entry.insert(QStringLiteral("kind"), row.kind);
-        entry.insert(QStringLiteral("items"), row.items);
-        entry.insert(QStringLiteral("loading"), row.loading);
-        entry.insert(QStringLiteral("loaded"), row.loaded);
-        result.append(entry);
+        result.append(rowToMap(row));
     }
     return result;
+}
+
+QVariantMap HomeCatalog::row(const QString &key) const
+{
+    const HomeRow *found = findRow(key);
+    return found ? rowToMap(*found) : QVariantMap();
 }
 
 QVariantList HomeCatalog::itemsFor(const QString &key) const
@@ -82,12 +93,21 @@ void HomeCatalog::setLocalItems(const QVariantList &continueWatching, const QVar
 {
     const std::pair<QString, const QVariantList *> locals[] = {
         {continueWatchingKey, &continueWatching}, {favoritesKey, &favorites}, {historyKey, &history}};
+    QStringList changedKeys;
     for (const auto &[key, items] : locals) {
-        if (HomeRow *row = findRow(key)) {
+        HomeRow *row = findRow(key);
+        if (row && row->items != *items) {
             row->items = *items;
+            changedKeys.append(key);
         }
     }
+    if (changedKeys.isEmpty()) {
+        return;
+    }
     emit rowsChanged();
+    for (const QString &key : std::as_const(changedKeys)) {
+        emit rowChanged(key);
+    }
 }
 
 void HomeCatalog::loadRow(const QString &key, bool force)
@@ -99,6 +119,7 @@ void HomeCatalog::loadRow(const QString &key, bool force)
     row->loading = true;
     row->loaded = false;
     emit rowsChanged();
+    emit rowChanged(key);
     m_anilist.fetchPage(key, AniListQueries::homeRowArguments(key));
 }
 
@@ -112,6 +133,7 @@ void HomeCatalog::handlePageFetched(const QString &key, const QVariantList &show
     row->loading = false;
     row->loaded = true;
     emit rowsChanged();
+    emit rowChanged(key);
 }
 
 HomeRow *HomeCatalog::findRow(const QString &key)

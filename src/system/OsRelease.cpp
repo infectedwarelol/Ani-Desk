@@ -9,7 +9,10 @@ QHash<QString, QString> read()
     QHash<QString, QString> values;
     QFile file(QStringLiteral("/etc/os-release"));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        return values;
+        file.setFileName(QStringLiteral("/usr/lib/os-release"));
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            return values;
+        }
     }
     while (!file.atEnd()) {
         const QString line = QString::fromUtf8(file.readLine()).trimmed();
@@ -17,8 +20,12 @@ QHash<QString, QString> read()
         if (separator <= 0) {
             continue;
         }
+        if (line.startsWith(QLatin1Char('#'))) {
+            continue;
+        }
         QString value = line.mid(separator + 1);
         value.remove(QLatin1Char('"'));
+        value.remove(QLatin1Char('\''));
         values.insert(line.left(separator), value);
     }
     return values;
