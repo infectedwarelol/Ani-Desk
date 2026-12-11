@@ -32,6 +32,9 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void runInstall();
 
+    static QString findBash();
+    static QString findAniCliScript();
+
 signals:
     void stateChanged();
     void installFinished(bool ok, const QString &log);

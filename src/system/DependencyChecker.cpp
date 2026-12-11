@@ -10,7 +10,7 @@
 
 namespace
 {
-enum class Family { Arch, Debian, Fedora, OpenSuse, SteamOs, Unknown };
+enum class Family { Arch, Debian, Fedora, OpenSuse, SteamOs, Windows, Unknown };
 
 struct Requirement
 {
@@ -37,10 +37,22 @@ const QList<Requirement> requirements{
     {QStringLiteral("ani-skip"), false, QStringLiteral("Intro and outro skipping")},
 };
 
+const QList<Requirement> windowsRequirements{
+    {QStringLiteral("bash"), true, QStringLiteral("Shell that runs ani-cli (Git for Windows)")},
+    {QStringLiteral("ani-cli"), true, QStringLiteral("Search and stream engine")},
+    {QStringLiteral("mpv"), true, QStringLiteral("Video player")},
+    {QStringLiteral("curl"), true, QStringLiteral("Network transfers")},
+    {QStringLiteral("yt-dlp"), false, QStringLiteral("Stream extraction fallback")},
+    {QStringLiteral("ffmpeg"), false, QStringLiteral("Media muxing")},
+};
+
 const QString upstreamAniCliStep = QStringLiteral("curl -fsSL https://raw.githubusercontent.com/pystardust/ani-cli/master/ani-cli -o ~/.local/bin/ani-cli && chmod +x ~/.local/bin/ani-cli");
 
 Family familyFromTokens(const QStringList &tokens)
 {
+    if (tokens.contains(QLatin1String("windows"))) {
+        return Family::Windows;
+    }
     if (tokens.contains(QLatin1String("steamos"))) {
         return Family::SteamOs;
     }
@@ -61,6 +73,12 @@ Family familyFromTokens(const QStringList &tokens)
 
 bool isInstalled(const QString &name)
 {
+    if (name == QLatin1String("bash")) {
+        return !DependencyChecker::findBash().isEmpty();
+    }
+    if (name == QLatin1String("ani-cli")) {
+        return !DependencyChecker::findAniCliScript().isEmpty();
+    }
     if (!QStandardPaths::findExecutable(name).isEmpty()) {
         return true;
     }
@@ -139,6 +157,30 @@ InstallPlan buildInstallPlan(Family family, const QStringList &missing)
             plan.manualSteps.append(upstreamAniCliStep);
         }
         break;
+    case Family::Windows:
+        if (missing.contains(QLatin1String("bash"))) {
+            plan.manualSteps.append(QStringLiteral("winget install --id Git.Git -e"));
+        }
+        if (missing.contains(QLatin1String("ani-cli")) || missing.contains(QLatin1String("mpv"))) {
+            plan.manualSteps.append(QStringLiteral("Install Scoop from https://scoop.sh"));
+        }
+        if (missing.contains(QLatin1String("ani-cli"))) {
+            plan.manualSteps.append(QStringLiteral("scoop bucket add extras"));
+            plan.manualSteps.append(QStringLiteral("scoop install ani-cli"));
+        }
+        if (missing.contains(QLatin1String("mpv"))) {
+            plan.manualSteps.append(QStringLiteral("scoop install mpv"));
+        }
+        if (missing.contains(QLatin1String("curl"))) {
+            plan.manualSteps.append(QStringLiteral("curl.exe ships with Windows 10 1803 and later; make sure System32 is on PATH"));
+        }
+        if (missing.contains(QLatin1String("yt-dlp"))) {
+            plan.manualSteps.append(QStringLiteral("winget install --id yt-dlp.yt-dlp -e"));
+        }
+        if (missing.contains(QLatin1String("ffmpeg"))) {
+            plan.manualSteps.append(QStringLiteral("winget install --id Gyan.FFmpeg -e"));
+        }
+        break;
     case Family::Unknown:
         if (!missing.isEmpty()) {
             plan.manualSteps.append(QStringLiteral("Install with your package manager: ") + missing.join(QLatin1Char(' ')));
@@ -213,10 +255,11 @@ void DependencyChecker::refresh()
                                      .split(QLatin1Char(' '), Qt::SkipEmptyParts);
     const Family family = familyFromTokens(idTokens);
 
+    const QList<Requirement> &activeRequirements = family == Family::Windows ? windowsRequirements : requirements;
     QStringList missingNames;
     QVariantList items;
     bool ready = true;
-    for (const Requirement &requirement : requirements) {
+    for (const Requirement &requirement : activeRequirements) {
         const bool found = isInstalled(requirement.name);
         if (requirement.required && !found) {
             ready = false;
@@ -238,6 +281,7 @@ void DependencyChecker::refresh()
     m_installCommand = plan.command;
     m_manualSteps = plan.manualSteps.join(QLatin1Char('\n'));
     m_canInstallWithPkexec = family != Family::SteamOs
+        && family != Family::Windows
         && !plan.command.isEmpty()
         && !QStandardPaths::findExecutable(QStringLiteral("pkexec")).isEmpty();
     emit stateChanged();
@@ -271,4 +315,67 @@ void DependencyChecker::finishInstall(bool ok, const QString &log)
     m_installing = false;
     refresh();
     emit installFinished(ok, log);
+}
+
+QString DependencyChecker::findBash()
+{
+#ifdef Q_OS_WIN
+    const QString system32 = QDir::cleanPath(QDir::fromNativeSeparators(qEnvironmentVariable("SystemRoot", QStringLiteral("C:/Windows")) + QStringLiteral("/System32")));
+    QStringList searchDirectories;
+    for (const QString &directory : qEnvironmentVariable("PATH").split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+        if (QDir::cleanPath(QDir::fromNativeSeparators(directory.trimmed())).compare(system32, Qt::CaseInsensitive) != 0) {
+            searchDirectories.append(directory);
+        }
+    }
+    const QString onPath = QStandardPaths::findExecutable(QStringLiteral("bash.exe"), searchDirectories);
+    if (!onPath.isEmpty()) {
+        return onPath;
+    }
+
+    const QStringList programFilesRoots{
+        qEnvironmentVariable("ProgramFiles"),
+        qEnvironmentVariable("ProgramFiles(x86)"),
+    };
+    for (const QString &root : programFilesRoots) {
+        const QString candidate = QDir(root).filePath(QStringLiteral("Git/bin/bash.exe"));
+        if (!root.isEmpty() && QFileInfo(candidate).isFile()) {
+            return candidate;
+        }
+    }
+
+    const QString gitExecutable = QStandardPaths::findExecutable(QStringLiteral("git.exe"));
+    if (!gitExecutable.isEmpty()) {
+        QDir gitRoot = QFileInfo(gitExecutable).absoluteDir();
+        if (gitRoot.cdUp()) {
+            const QString candidate = gitRoot.filePath(QStringLiteral("bin/bash.exe"));
+            if (QFileInfo(candidate).isFile()) {
+                return candidate;
+            }
+        }
+    }
+    return QString();
+#else
+    return QStandardPaths::findExecutable(QStringLiteral("bash"));
+#endif
+}
+
+QString DependencyChecker::findAniCliScript()
+{
+#ifdef Q_OS_WIN
+    QStringList candidates;
+    for (const QString &directory : qEnvironmentVariable("PATH").split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+        candidates.append(QDir(QDir::fromNativeSeparators(directory.trimmed())).filePath(QStringLiteral("ani-cli")));
+    }
+    const QString scoopRoot = QDir(QDir::homePath()).filePath(QStringLiteral("scoop"));
+    candidates.append(QDir(scoopRoot).filePath(QStringLiteral("shims/ani-cli")));
+    candidates.append(QDir(scoopRoot).filePath(QStringLiteral("apps/ani-cli/current/ani-cli")));
+    for (const QString &candidate : candidates) {
+        if (QFileInfo(candidate).isFile()) {
+            return QDir::cleanPath(candidate);
+        }
+    }
+    return QString();
+#else
+    return QStandardPaths::findExecutable(QStringLiteral("ani-cli"));
+#endif
 }

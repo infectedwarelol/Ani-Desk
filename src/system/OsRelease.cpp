@@ -1,11 +1,18 @@
 #include "system/OsRelease.h"
 
 #include <QFile>
+#include <QSysInfo>
 
 namespace OsRelease
 {
 QHash<QString, QString> read()
 {
+#ifdef Q_OS_WIN
+    return QHash<QString, QString>{
+        {QStringLiteral("ID"), QStringLiteral("windows")},
+        {QStringLiteral("PRETTY_NAME"), QSysInfo::prettyProductName()},
+    };
+#else
     QHash<QString, QString> values;
     QFile file(QStringLiteral("/etc/os-release"));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -29,5 +36,6 @@ QHash<QString, QString> read()
         values.insert(line.left(separator), value);
     }
     return values;
+#endif
 }
 }

@@ -1,5 +1,6 @@
 #include "input/GamepadInput.h"
 
+#ifdef Q_OS_LINUX
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
@@ -176,3 +177,14 @@ void GamepadInput::sendKey(int key, QEvent::Type type)
     }
     QCoreApplication::postEvent(target, new QKeyEvent(type, key, Qt::NoModifier));
 }
+
+#else
+
+GamepadInput::GamepadInput(QObject *parent)
+    : QObject(parent)
+{
+}
+
+GamepadInput::~GamepadInput() = default;
+
+#endif
