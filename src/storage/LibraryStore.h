@@ -11,6 +11,7 @@ struct LibrarySettings
     QString quality = QStringLiteral("best");
     bool skipIntro = false;
     double subtitleDelaySeconds = 0.0;
+    bool discordPresence = true;
 };
 
 class LibraryStore final

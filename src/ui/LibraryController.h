@@ -4,6 +4,7 @@
 #include "metadata/AniListClient.h"
 #include "metadata/ArtworkResolver.h"
 #include "metadata/EpisodeMetadata.h"
+#include "discord/DiscordPresence.h"
 #include "ui/HomeCatalog.h"
 
 #include <QList>
@@ -28,6 +29,7 @@ class LibraryController final : public QObject
     Q_PROPERTY(QString quality READ quality WRITE setQuality NOTIFY settingsChanged)
     Q_PROPERTY(bool skipIntro READ skipIntro WRITE setSkipIntro NOTIFY settingsChanged)
     Q_PROPERTY(double subtitleDelay READ subtitleDelay WRITE setSubtitleDelay NOTIFY settingsChanged)
+    Q_PROPERTY(bool discordPresence READ discordPresence WRITE setDiscordPresence NOTIFY settingsChanged)
     Q_PROPERTY(bool playing READ playing NOTIFY playingChanged)
 
 public:
@@ -45,12 +47,14 @@ public:
     QString quality() const;
     bool skipIntro() const;
     double subtitleDelay() const;
+    bool discordPresence() const;
     bool playing() const;
 
     void setMode(const QString &mode);
     void setQuality(const QString &quality);
     void setSkipIntro(bool skipIntro);
     void setSubtitleDelay(double seconds);
+    void setDiscordPresence(bool enabled);
 
     Q_INVOKABLE void search(const QString &query);
     Q_INVOKABLE void openShow(const QVariantMap &show);
@@ -101,14 +105,19 @@ private:
     void handleEpisodesCompleted(const QStringList &episodes);
     void handlePlaybackStarted();
     void handlePlaybackEnded(double positionSeconds, double durationSeconds);
+    void handlePlaybackStateChanged(double positionSeconds, double durationSeconds, bool paused);
+    void handleEpisodeDetailsLoaded(const QString &title, const QVariantList &details);
     void handleBackendFailure(const AniCliError &error);
     void recordPlayback(double positionSeconds, double progress);
+    void updatePresence();
+    void clearPresence();
 
     AniCliBackend m_backend;
     AniListClient m_anilist;
     ArtworkResolver m_artwork{m_anilist};
     HomeCatalog m_home{m_anilist};
     EpisodeMetadata m_episodeMetadata{m_anilist};
+    DiscordPresence m_discord;
 
     QVariantList m_continueWatching;
     QVariantList m_favorites;
@@ -118,6 +127,7 @@ private:
     QString m_quality;
     bool m_skipIntro = false;
     double m_subtitleDelay = 0.0;
+    bool m_discordPresence = true;
 
     bool m_busy = false;
     QString m_busyMessage;
@@ -128,4 +138,11 @@ private:
     QString m_latestSuggestionText;
     QVariantMap m_pendingShow;
     QString m_pendingEpisode;
+
+    QString m_detailsTitle;
+    QVariantList m_episodeDetails;
+    bool m_presenceActive = false;
+    double m_presencePositionSeconds = 0.0;
+    double m_presenceDurationSeconds = 0.0;
+    bool m_presencePaused = false;
 };
