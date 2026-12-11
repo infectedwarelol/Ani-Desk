@@ -34,18 +34,18 @@ FocusScope {
         anchors.top: parent.top
         text: "Episodes"
         color: Theme.primaryText
-        font.pixelSize: 22
-        font.bold: true
+        font.pixelSize: Theme.fontTitle
+        font.weight: Theme.weightStrong
     }
 
     Text {
         anchors.left: parent.left
         anchors.top: heading.bottom
-        anchors.topMargin: 16
+        anchors.topMargin: Theme.space2
         visible: grid.episodes.length === 0
         text: "No episodes loaded yet"
         color: Theme.muted
-        font.pixelSize: 16
+        font.pixelSize: Theme.fontBody
     }
 
     GridView {
@@ -54,11 +54,12 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: heading.bottom
-        anchors.topMargin: 16
+        anchors.topMargin: Theme.space2
         anchors.bottom: parent.bottom
+        topMargin: Theme.space1
         clip: true
-        cellWidth: 220
-        cellHeight: 124
+        cellWidth: 224
+        cellHeight: 128
         model: grid.episodes
         keyNavigationWraps: false
         boundsBehavior: Flickable.StopAtBounds
@@ -80,8 +81,9 @@ FocusScope {
 
             readonly property real progress: grid.progressRevision >= 0 ? library.episodeProgress(grid.showTitle, modelData) : 0
 
-            width: episodeView.cellWidth - 14
-            height: episodeView.cellHeight - 14
+            x: Theme.focusWidth
+            width: episodeView.cellWidth - Theme.space2
+            height: episodeView.cellHeight - Theme.space2
             activeFocusOnTab: true
             focus: GridView.isCurrentItem && grid.active
 
@@ -96,21 +98,20 @@ FocusScope {
                 anchors.fill: parent
                 radius: Theme.radius
                 color: Theme.surface
-                clip: true
 
                 Text {
                     anchors.centerIn: parent
                     text: "Episode " + tile.modelData
                     color: Theme.primaryText
-                    font.pixelSize: 17
-                    font.bold: true
+                    font.pixelSize: Theme.fontBody
+                    font.weight: Theme.weightStrong
                 }
 
                 Rectangle {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    height: 5
+                    height: Theme.progressHeight
                     color: Theme.progressTrack
 
                     Rectangle {

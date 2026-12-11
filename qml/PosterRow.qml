@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Window
 
 FocusScope {
     id: row
@@ -11,7 +10,7 @@ FocusScope {
 
     signal showActivated(var show)
 
-    implicitHeight: rowTitle.implicitHeight + Theme.cardSpacing + listView.height
+    implicitHeight: rowTitle.implicitHeight + Theme.space2 + listView.height
 
     function scrollBy(distance) {
         const lowestX = listView.originX
@@ -30,8 +29,8 @@ FocusScope {
         anchors.top: parent.top
         text: row.title
         color: Theme.primaryText
-        font.pixelSize: 22
-        font.bold: true
+        font.pixelSize: Theme.fontTitle
+        font.weight: Theme.weightStrong
     }
 
     NumberAnimation {
@@ -39,7 +38,7 @@ FocusScope {
 
         target: listView
         property: "contentX"
-        duration: Theme.animationDuration * 2
+        duration: Theme.durationNormal
         easing.type: Easing.OutCubic
     }
 
@@ -49,12 +48,12 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: rowTitle.bottom
-        anchors.topMargin: Theme.cardSpacing
-        height: Theme.cardHeight + 84
+        anchors.topMargin: Theme.space2
+        height: Theme.cardFootprintHeight + 2 * Theme.space1
         orientation: ListView.Horizontal
         spacing: Theme.cardSpacing
         leftMargin: Theme.pageMargin
-        rightMargin: Theme.pageMargin
+        rightMargin: 0
         clip: true
         focus: true
         currentIndex: 0
@@ -64,12 +63,12 @@ FocusScope {
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: Theme.pageMargin
         preferredHighlightEnd: width - Theme.pageMargin
-        highlightMoveDuration: 220
+        highlightMoveDuration: Theme.durationNormal
 
         delegate: PosterCard {
             required property var modelData
 
-            y: 14
+            y: Theme.space1
             show: modelData
             showProgress: row.showProgress
             progress: modelData.progress !== undefined ? modelData.progress : 0
@@ -97,11 +96,11 @@ FocusScope {
 
         anchors.left: parent.left
         anchors.verticalCenter: listView.verticalCenter
-        width: 48
+        width: Theme.space6
         height: Theme.cardHeight
         z: 5
         opacity: rowHover.hovered || previousButton.activeFocus ? 1 : 0
-        text: "<"
+        text: "‹"
         activeFocusOnTab: true
         onClicked: row.scrollBy(-Theme.cardWidth * 2)
         Keys.onReturnPressed: previousButton.clicked()
@@ -116,11 +115,11 @@ FocusScope {
 
         anchors.right: parent.right
         anchors.verticalCenter: listView.verticalCenter
-        width: 48
+        width: Theme.space6
         height: Theme.cardHeight
         z: 5
         opacity: rowHover.hovered || nextButton.activeFocus ? 1 : 0
-        text: ">"
+        text: "›"
         activeFocusOnTab: true
         onClicked: row.scrollBy(Theme.cardWidth * 2)
         Keys.onReturnPressed: nextButton.clicked()

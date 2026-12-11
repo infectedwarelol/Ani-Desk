@@ -103,18 +103,34 @@ FocusScope {
         }
     }
 
+    Button {
+        id: backButton
+
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.pageMargin
+        anchors.top: parent.top
+        anchors.topMargin: Theme.space3
+        text: "← Back"
+        activeFocusOnTab: true
+        onClicked: Window.window.goBack()
+        Keys.onReturnPressed: backButton.clicked()
+
+        FocusFrame {
+            active: backButton.activeFocus
+        }
+    }
+
     Rectangle {
         id: posterFrame
 
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
         anchors.top: parent.top
-        anchors.topMargin: 110
-        width: 200
-        height: 300
+        anchors.topMargin: 120
+        width: 208
+        height: 312
         radius: Theme.radius
         color: Theme.surface
-        clip: true
 
         Image {
             id: posterImage
@@ -128,12 +144,12 @@ FocusScope {
 
         Text {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: Theme.space2
             visible: !posterImage.visible
             text: detail.show.title || ""
             color: Theme.primaryText
-            font.pixelSize: 20
-            font.bold: true
+            font.pixelSize: Theme.fontTitle
+            font.weight: Theme.weightStrong
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -146,18 +162,18 @@ FocusScope {
         id: infoColumn
 
         anchors.left: posterFrame.right
-        anchors.leftMargin: 32
+        anchors.leftMargin: Theme.space4
         anchors.right: parent.right
         anchors.rightMargin: Theme.pageMargin
         anchors.top: posterFrame.top
-        spacing: 14
+        spacing: Theme.space2
 
         Text {
             width: parent.width
             text: detail.show.title || ""
             color: Theme.primaryText
-            font.pixelSize: 36
-            font.bold: true
+            font.pixelSize: Theme.fontDisplay
+            font.weight: Theme.weightStrong
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -166,7 +182,7 @@ FocusScope {
         Text {
             text: detail.metaLine
             color: Theme.muted
-            font.pixelSize: 15
+            font.pixelSize: Theme.fontLabel
         }
 
         Text {
@@ -175,7 +191,7 @@ FocusScope {
             textFormat: Text.StyledText
             color: Theme.primaryText
             opacity: 0.85
-            font.pixelSize: 15
+            font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
             maximumLineCount: 5
             elide: Text.ElideRight
@@ -184,8 +200,8 @@ FocusScope {
         Row {
             id: actionRow
 
-            spacing: 12
-            topPadding: 8
+            spacing: Theme.space2
+            topPadding: Theme.space1
 
             Keys.onDownPressed: function (event) {
                 episodeGrid.activate()
@@ -236,7 +252,7 @@ FocusScope {
             ComboBox {
                 id: qualityBox
 
-                width: 140
+                width: 160
                 model: detail.qualityOptions
                 currentIndex: detail.qualityOptions.indexOf(library.quality)
                 activeFocusOnTab: true
@@ -255,11 +271,11 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: posterFrame.bottom
-        anchors.topMargin: 36
+        anchors.topMargin: Theme.space5
         anchors.bottom: parent.bottom
         anchors.leftMargin: Theme.pageMargin
         anchors.rightMargin: Theme.pageMargin
-        anchors.bottomMargin: 24
+        anchors.bottomMargin: Theme.space3
         episodes: detail.episodes
         showTitle: detail.show.title || ""
         onEpisodeActivated: function (episode) {

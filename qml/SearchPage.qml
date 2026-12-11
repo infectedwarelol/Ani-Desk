@@ -53,17 +53,39 @@ FocusScope {
         }
     }
 
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.background
+    }
+
+    Button {
+        id: backButton
+
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.pageMargin
+        anchors.top: parent.top
+        anchors.topMargin: Theme.space3
+        text: "← Back"
+        activeFocusOnTab: true
+        onClicked: Window.window.goBack()
+        Keys.onReturnPressed: backButton.clicked()
+
+        FocusFrame {
+            active: backButton.activeFocus
+        }
+    }
+
     Text {
         id: heading
 
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
-        anchors.top: parent.top
-        anchors.topMargin: 32
+        anchors.top: backButton.bottom
+        anchors.topMargin: Theme.space3
         text: "Search"
         color: Theme.primaryText
-        font.pixelSize: 30
-        font.bold: true
+        font.pixelSize: Theme.fontHeading
+        font.weight: Theme.weightStrong
     }
 
     Row {
@@ -74,21 +96,21 @@ FocusScope {
         anchors.top: heading.bottom
         anchors.leftMargin: Theme.pageMargin
         anchors.rightMargin: Theme.pageMargin
-        anchors.topMargin: 20
-        spacing: 12
+        anchors.topMargin: Theme.space2
+        spacing: Theme.space2
 
         TextField {
             id: queryField
 
             width: searchRow.width - searchButton.width - searchRow.spacing
-            height: 48
+            height: Theme.controlHeight
             focus: true
             activeFocusOnTab: true
             placeholderText: "Search anime"
             color: Theme.primaryText
-            font.pixelSize: 18
-            leftPadding: 16
-            rightPadding: 16
+            font.pixelSize: Theme.fontBody
+            leftPadding: Theme.space2
+            rightPadding: Theme.space2
             selectByMouse: true
             onAccepted: searchPage.runSearch()
             Keys.onDownPressed: function (event) {
@@ -99,8 +121,10 @@ FocusScope {
             background: Rectangle {
                 color: Theme.surface
                 radius: Theme.radius
-                border.width: Theme.focusWidth
-                border.color: queryField.activeFocus ? Theme.accent : "transparent"
+
+                FocusFrame {
+                    active: queryField.activeFocus
+                }
             }
         }
 
@@ -108,7 +132,7 @@ FocusScope {
             id: searchButton
 
             text: "Search"
-            height: 48
+            height: Theme.controlHeight
             highlighted: true
             activeFocusOnTab: true
             onClicked: searchPage.runSearch()
@@ -126,9 +150,9 @@ FocusScope {
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
         anchors.top: searchRow.bottom
-        anchors.topMargin: 14
+        anchors.topMargin: Theme.space2
         color: Theme.muted
-        font.pixelSize: 15
+        font.pixelSize: Theme.fontLabel
         text: searchPage.lastQuery.length === 0 ? "" : (searchPage.results.length > 0
             ? searchPage.results.length + " results for '" + searchPage.lastQuery + "'"
             : "No results for '" + searchPage.lastQuery + "'")
@@ -141,12 +165,13 @@ FocusScope {
         anchors.right: parent.right
         anchors.top: statusLabel.bottom
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Theme.pageMargin - 14
-        anchors.rightMargin: Theme.pageMargin - 14
-        anchors.topMargin: 12
-        anchors.bottomMargin: 24
-        cellWidth: Theme.cardWidth + 28
-        cellHeight: Theme.cardHeight + 84
+        anchors.topMargin: Theme.space2
+        leftMargin: Theme.pageMargin
+        rightMargin: Theme.pageMargin
+        topMargin: Theme.space1
+        bottomMargin: Theme.space3
+        cellWidth: Theme.cardWidth + Theme.space2
+        cellHeight: Theme.cardFootprintHeight + Theme.space3
         clip: true
         model: searchPage.results
         keyNavigationWraps: false

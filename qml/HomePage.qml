@@ -13,7 +13,7 @@ FocusScope {
             library.refreshHome()
     }
 
-    readonly property var heroShow: library.trending.length > 0 ? library.trending[0] : ({})
+    readonly property var heroShows: library.trending.slice(0, Theme.heroSlideCount)
     readonly property var rowDefinitions: [
         { title: "Continue watching", items: library.continueWatching, showProgress: true },
         { title: "My list", items: library.favorites, showProgress: false },
@@ -77,18 +77,18 @@ FocusScope {
         model: home.rowDefinitions
         keyNavigationEnabled: false
         clip: true
-        spacing: 28
+        spacing: Theme.space5
         currentIndex: 0
         boundsBehavior: Flickable.StopAtBounds
         highlightFollowsCurrentItem: true
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: height * 0.25
         preferredHighlightEnd: height * 0.75
-        highlightMoveDuration: 220
+        highlightMoveDuration: Theme.durationNormal
 
         header: HeroBanner {
             width: rowList.width
-            show: home.heroShow
+            shows: home.heroShows
             onPlayRequested: function (selectedShow) {
                 home.openDetail(selectedShow, true)
             }
@@ -121,8 +121,8 @@ FocusScope {
         anchors.top: parent.top
         anchors.leftMargin: Theme.pageMargin
         anchors.rightMargin: Theme.pageMargin
-        anchors.topMargin: 20
-        height: 44
+        anchors.topMargin: Theme.space3
+        height: Theme.space6
 
         Keys.onDownPressed: function (event) {
             home.selectRow(0)
@@ -136,22 +136,22 @@ FocusScope {
             Text {
                 text: "Ani"
                 color: Theme.accent
-                font.pixelSize: 28
-                font.bold: true
+                font.pixelSize: Theme.fontHeading
+                font.weight: Theme.weightStrong
             }
 
             Text {
                 text: "-Desk"
                 color: Theme.primaryText
-                font.pixelSize: 28
-                font.bold: true
+                font.pixelSize: Theme.fontHeading
+                font.weight: Theme.weightStrong
             }
         }
 
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
+            spacing: Theme.space2
 
             Button {
                 id: searchButton

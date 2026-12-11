@@ -49,19 +49,19 @@ FocusScope {
             x: Theme.pageMargin
             y: Theme.pageMargin
             width: content.width - 2 * Theme.pageMargin
-            spacing: 18
+            spacing: Theme.space2
 
             Text {
                 text: "Dependencies"
                 color: Theme.primaryText
-                font.pixelSize: 30
-                font.bold: true
+                font.pixelSize: Theme.fontHeading
+                font.weight: Theme.weightStrong
             }
 
             Text {
                 text: "Distro: " + dependencies.distroName + " (" + dependencies.distroId + ")"
                 color: Theme.muted
-                font.pixelSize: 15
+                font.pixelSize: Theme.fontLabel
             }
 
             Repeater {
@@ -70,29 +70,29 @@ FocusScope {
                 delegate: Row {
                     required property var modelData
 
-                    spacing: 14
+                    spacing: Theme.space2
 
                     Text {
-                        width: 120
+                        width: 128
                         text: modelData.found ? "Found" : (modelData.required ? "Missing" : "Optional")
                         color: modelData.found ? Theme.accent : Theme.secondary
-                        font.pixelSize: 15
-                        font.bold: true
+                        font.pixelSize: Theme.fontLabel
+                        font.weight: Theme.weightStrong
                     }
 
                     Text {
                         width: 160
                         text: modelData.name
                         color: Theme.primaryText
-                        font.pixelSize: 16
-                        font.bold: true
+                        font.pixelSize: Theme.fontBody
+                        font.weight: Theme.weightStrong
                     }
 
                     Text {
-                        width: column.width - 300
+                        width: column.width - 320
                         text: modelData.purpose
                         color: Theme.muted
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.fontLabel
                         wrapMode: Text.WordWrap
                     }
                 }
@@ -101,12 +101,12 @@ FocusScope {
             Text {
                 text: "Install command"
                 color: Theme.muted
-                font.pixelSize: 14
+                font.pixelSize: Theme.fontLabel
             }
 
             Rectangle {
                 width: column.width
-                height: commandText.implicitHeight + 24
+                height: commandText.implicitHeight + 2 * Theme.space2
                 radius: Theme.radius
                 color: Theme.surface
 
@@ -114,13 +114,13 @@ FocusScope {
                     id: commandText
 
                     anchors.fill: parent
-                    anchors.margins: 12
+                    anchors.margins: Theme.space2
                     readOnly: true
                     selectByMouse: true
                     text: dependencies.installCommand
                     wrapMode: TextEdit.WrapAnywhere
                     font.family: Theme.monospaceFamily
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontLabel
                     color: Theme.primaryText
                     activeFocusOnTab: true
 
@@ -135,17 +135,17 @@ FocusScope {
                 visible: !dependencies.canInstallWithPkexec
                 text: "Automatic install is unavailable on this system. Follow the manual steps."
                 color: Theme.secondary
-                font.pixelSize: 15
+                font.pixelSize: Theme.fontLabel
                 wrapMode: Text.WordWrap
             }
 
             Row {
-                spacing: 12
+                spacing: Theme.space2
 
                 Button {
                     id: installButton
 
-                    text: dependencies.installing ? "Installing..." : "Install with pkexec"
+                    text: dependencies.installing ? "Installing" : "Install with pkexec"
                     highlighted: true
                     enabled: dependencies.canInstallWithPkexec && !dependencies.installing && !dependencies.ready
                     activeFocusOnTab: true
@@ -189,13 +189,13 @@ FocusScope {
                 visible: dependencies.manualSteps !== ""
                 text: "Manual steps"
                 color: Theme.muted
-                font.pixelSize: 14
+                font.pixelSize: Theme.fontLabel
             }
 
             Rectangle {
                 visible: dependencies.manualSteps !== ""
                 width: column.width
-                height: manualText.implicitHeight + 24
+                height: manualText.implicitHeight + 2 * Theme.space2
                 radius: Theme.radius
                 color: Theme.surface
 
@@ -203,12 +203,12 @@ FocusScope {
                     id: manualText
 
                     anchors.fill: parent
-                    anchors.margins: 12
+                    anchors.margins: Theme.space2
                     readOnly: true
                     selectByMouse: true
                     text: dependencies.manualSteps
                     wrapMode: TextEdit.WordWrap
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontLabel
                     color: Theme.primaryText
                     activeFocusOnTab: true
 
@@ -222,8 +222,8 @@ FocusScope {
                 visible: page.installLog !== ""
                 text: page.installSucceeded ? "Install succeeded" : "Install failed"
                 color: page.installSucceeded ? Theme.accent : Theme.secondary
-                font.pixelSize: 16
-                font.bold: true
+                font.pixelSize: Theme.fontBody
+                font.weight: Theme.weightStrong
             }
 
             ScrollView {
@@ -237,7 +237,7 @@ FocusScope {
                     text: page.installLog
                     wrapMode: TextEdit.NoWrap
                     font.family: Theme.monospaceFamily
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontCaption
                     color: Theme.primaryText
                     background: Rectangle {
                         color: Theme.surface
@@ -258,12 +258,13 @@ FocusScope {
         onAccepted: dependencies.runInstall()
 
         Column {
-            spacing: 12
+            spacing: Theme.space2
 
             Text {
                 width: 520
                 text: "The following command will run with pkexec:"
                 color: Theme.primaryText
+                font.pixelSize: Theme.fontBody
                 wrapMode: Text.WordWrap
             }
 
@@ -272,6 +273,7 @@ FocusScope {
                 text: dependencies.installCommand
                 textFormat: Text.PlainText
                 font.family: Theme.monospaceFamily
+                font.pixelSize: Theme.fontLabel
                 color: Theme.accent
                 wrapMode: Text.WrapAnywhere
             }
