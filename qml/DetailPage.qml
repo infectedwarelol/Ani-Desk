@@ -117,7 +117,7 @@ FocusScope {
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
         anchors.top: parent.top
-        anchors.topMargin: Theme.space3
+        anchors.topMargin: Theme.navHeight + Theme.space2
         text: "← Back"
         activeFocusOnTab: true
         onClicked: Window.window.goBack()
@@ -134,7 +134,7 @@ FocusScope {
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
         anchors.top: parent.top
-        anchors.topMargin: 120
+        anchors.topMargin: Theme.navHeight + Theme.space2 * 5
         width: 208
         height: 312
         radius: Theme.radius

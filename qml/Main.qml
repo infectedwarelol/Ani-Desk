@@ -86,9 +86,9 @@ ApplicationWindow {
     function keyHints() {
         switch (currentPageName()) {
         case "homePage":
-            return ["A/Enter Select", "B/Esc Back", "Y// Search", "X/F My list", "Start/Menu Settings"]
+            return ["A/Enter Select", "B/Esc Back", "Y or / Search", "X/F My list", "Start/Menu Settings"]
         case "searchPage":
-            return ["A/Enter Select", "B/Esc Back", "Y// Search", "Start/Menu Settings"]
+            return ["A/Enter Select", "B/Esc Back", "Y or / Search", "Start/Menu Settings"]
         case "myListPage":
             return ["A/Enter Open", "X/F Remove", "B/Esc Back", "Start/Menu Settings"]
         default:
