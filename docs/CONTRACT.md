@@ -44,7 +44,7 @@ Properties (all NOTIFY):
 - `QVariantList trending`, `QVariantList popular` (AniList Media as Show maps with `query`=romaji/english title, `index`=0, meaning “not yet resolved”)
 - `QVariantList continueWatching`: Show + `episode` string, `progress` real 0..1, `positionSeconds` real
 - `QVariantList favorites` (Show), `QVariantList history` (Show + `episode`, `watchedAt` ISO string)
-- `QString mode` ("sub"|"dub"), `QString quality` ("best"|"1080p"|"720p"|"480p"|"worst"), `bool skipIntro` — writable, persisted
+- `QString mode` ("sub"|"dub"), `QString quality` ("best"|"1080p"|"720p"|"480p"|"worst"), `bool skipIntro`, `bool discordPresence` (default true) — writable, persisted. `discordPresence` drives Discord Rich Presence over Discord's local IPC socket; the client ID comes from the CMake cache entry `ANI_DESK_DISCORD_CLIENT_ID`, and an empty ID leaves presence inert
 - `bool playing`
 
 Invokables:

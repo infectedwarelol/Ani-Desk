@@ -18,6 +18,9 @@ public:
     bool hasSubtitleDelay() const;
     double subtitleDelaySeconds() const;
 
+signals:
+    void playbackStateChanged(double positionSeconds, double durationSeconds, bool paused);
+
 private:
     void handleReadyRead();
     void processLine(const QByteArray &line);
@@ -28,4 +31,5 @@ private:
     double m_durationSeconds = 0.0;
     double m_subtitleDelaySeconds = 0.0;
     bool m_hasSubtitleDelay = false;
+    bool m_paused = false;
 };

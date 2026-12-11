@@ -24,6 +24,17 @@ QVariantMap makeShow(const QString &title, const QString &query, int index)
     show.insert(QStringLiteral("year"), 0);
     return show;
 }
+
+QVariantMap findEpisodeDetail(const QVariantList &details, const QString &episode)
+{
+    for (const QVariant &entry : details) {
+        const QVariantMap detail = entry.toMap();
+        if (detail.value(QStringLiteral("episode")).toString() == episode) {
+            return detail;
+        }
+    }
+    return QVariantMap();
+}
 }
 
 LibraryController::LibraryController(QObject *parent)
@@ -34,6 +45,8 @@ LibraryController::LibraryController(QObject *parent)
     m_quality = settings.quality;
     m_subtitleDelay = settings.subtitleDelaySeconds;
     m_skipIntro = settings.skipIntro;
+    m_discordPresence = settings.discordPresence;
+    m_discord.setEnabled(m_discordPresence);
     m_continueWatching = LibraryStore::continueWatching();
     m_favorites = LibraryStore::favorites();
     m_history = LibraryStore::history();
@@ -44,9 +57,10 @@ LibraryController::LibraryController(QObject *parent)
     connect(&m_backend, &AniCliBackend::playbackStarted, this, &LibraryController::handlePlaybackStarted);
     connect(&m_backend, &AniCliBackend::playbackEnded, this, &LibraryController::handlePlaybackEnded);
     connect(&m_backend, &AniCliBackend::subtitleDelayChanged, this, &LibraryController::setSubtitleDelay);
+    connect(&m_backend, &AniCliBackend::playbackStateChanged, this, &LibraryController::handlePlaybackStateChanged);
     connect(&m_backend, &AniCliBackend::failed, this, &LibraryController::handleBackendFailure);
 
-    connect(&m_episodeMetadata, &EpisodeMetadata::detailsLoaded, this, &LibraryController::episodeDetailsLoaded);
+    connect(&m_episodeMetadata, &EpisodeMetadata::detailsLoaded, this, &LibraryController::handleEpisodeDetailsLoaded);
     connect(&m_artwork, &ArtworkResolver::lookupStarted, this, &LibraryController::handleArtworkLookupStarted);
     connect(&m_artwork, &ArtworkResolver::lookupFinished, this, &LibraryController::handleArtworkLookupFinished);
     connect(&m_anilist, &AniListClient::suggestionsFetched, this, [this](const QString &text, const QVariantList &shows) {
@@ -151,6 +165,22 @@ double LibraryController::subtitleDelay() const
     return m_subtitleDelay;
 }
 
+bool LibraryController::discordPresence() const
+{
+    return m_discordPresence;
+}
+
+void LibraryController::setDiscordPresence(bool enabled)
+{
+    if (enabled == m_discordPresence) {
+        return;
+    }
+    m_discordPresence = enabled;
+    m_discord.setEnabled(enabled);
+    saveSettings();
+    emit settingsChanged();
+}
+
 void LibraryController::setSubtitleDelay(double seconds)
 {
     const double clamped = LibraryStore::clampSubtitleDelay(seconds);
@@ -230,6 +260,7 @@ void LibraryController::cancel()
     m_operation = Operation::Idle;
     setBusy(false);
     if (wasPlaying) {
+        clearPresence();
         emit playingChanged();
     }
 }
@@ -337,6 +368,7 @@ void LibraryController::saveSettings()
     settings.quality = m_quality;
     settings.skipIntro = m_skipIntro;
     settings.subtitleDelaySeconds = m_subtitleDelay;
+    settings.discordPresence = m_discordPresence;
     LibraryStore::saveSettings(settings);
 }
 
@@ -421,6 +453,11 @@ void LibraryController::handlePlaybackStarted()
     }
     setBusy(true, QStringLiteral("Playing %1").arg(m_pendingEpisode));
     emit playbackStarted(m_pendingShow.value(QStringLiteral("title")).toString(), m_pendingEpisode);
+    m_presenceActive = true;
+    m_presencePositionSeconds = 0.0;
+    m_presenceDurationSeconds = 0.0;
+    m_presencePaused = false;
+    updatePresence();
 }
 
 void LibraryController::handlePlaybackEnded(double positionSeconds, double durationSeconds)
@@ -433,6 +470,7 @@ void LibraryController::handlePlaybackEnded(double positionSeconds, double durat
     const double progress = durationSeconds > 0.0 ? std::clamp(positionSeconds / durationSeconds, 0.0, 1.0) : 0.0;
     recordPlayback(positionSeconds, progress);
 
+    clearPresence();
     m_operation = Operation::Idle;
     m_playing = false;
     setBusy(false);
@@ -447,6 +485,7 @@ void LibraryController::handleBackendFailure(const AniCliError &error)
     m_playing = false;
     setBusy(false);
     if (wasPlaying) {
+        clearPresence();
         emit playingChanged();
     }
     emit backendFailed(error.toVariantMap());
@@ -468,4 +507,44 @@ void LibraryController::recordPlayback(double positionSeconds, double progress)
     LibraryStore::saveContinueWatching(m_continueWatching);
     emit continueWatchingChanged();
     m_home.setLocalItems(m_continueWatching, m_favorites, m_history);
+}
+
+void LibraryController::handlePlaybackStateChanged(double positionSeconds, double durationSeconds, bool paused)
+{
+    m_presencePositionSeconds = positionSeconds;
+    m_presenceDurationSeconds = durationSeconds;
+    m_presencePaused = paused;
+    updatePresence();
+}
+
+void LibraryController::handleEpisodeDetailsLoaded(const QString &title, const QVariantList &details)
+{
+    m_detailsTitle = title;
+    m_episodeDetails = details;
+    emit episodeDetailsLoaded(title, details);
+    updatePresence();
+}
+
+void LibraryController::updatePresence()
+{
+    if (!m_presenceActive) {
+        return;
+    }
+    const QString title = m_pendingShow.value(QStringLiteral("title")).toString();
+    const QVariantMap detail = m_detailsTitle == title ? findEpisodeDetail(m_episodeDetails, m_pendingEpisode) : QVariantMap();
+    const QString thumbnailUrl = detail.value(QStringLiteral("thumbnailUrl")).toString();
+    m_discord.showPlayback(
+        title,
+        m_pendingEpisode,
+        detail.value(QStringLiteral("title")).toString(),
+        thumbnailUrl.isEmpty() ? m_pendingShow.value(QStringLiteral("coverUrl")).toString() : thumbnailUrl,
+        m_presencePositionSeconds,
+        m_presenceDurationSeconds,
+        m_presencePaused);
+}
+
+void LibraryController::clearPresence()
+{
+    m_presenceActive = false;
+    m_discord.clear();
 }

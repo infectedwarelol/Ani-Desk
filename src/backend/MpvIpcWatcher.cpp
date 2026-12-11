@@ -9,6 +9,7 @@ constexpr qsizetype MaximumBufferedBytes = 1024 * 1024;
 const QByteArray observeTimePosition = QByteArrayLiteral("{\"command\":[\"observe_property\",1,\"time-pos\"]}\n");
 const QByteArray observeDuration = QByteArrayLiteral("{\"command\":[\"observe_property\",2,\"duration\"]}\n");
 const QByteArray observeSubtitleDelay = QByteArrayLiteral("{\"command\":[\"observe_property\",3,\"sub-delay\"]}\n");
+const QByteArray observePause = QByteArrayLiteral("{\"command\":[\"observe_property\",4,\"pause\"]}\n");
 }
 
 MpvIpcWatcher::MpvIpcWatcher(QObject *parent)
@@ -18,6 +19,7 @@ MpvIpcWatcher::MpvIpcWatcher(QObject *parent)
         m_socket.write(observeTimePosition);
         m_socket.write(observeDuration);
         m_socket.write(observeSubtitleDelay);
+        m_socket.write(observePause);
     });
     connect(&m_socket, &QLocalSocket::readyRead, this, &MpvIpcWatcher::handleReadyRead);
 }
@@ -70,6 +72,13 @@ void MpvIpcWatcher::processLine(const QByteArray &line)
     }
     const QString propertyName = message.value(QStringLiteral("name")).toString();
     const QJsonValue value = message.value(QStringLiteral("data"));
+    if (propertyName == QLatin1String("pause")) {
+        if (value.isBool()) {
+            m_paused = value.toBool();
+            emit playbackStateChanged(m_positionSeconds, m_durationSeconds, m_paused);
+        }
+        return;
+    }
     if (!value.isDouble()) {
         return;
     }
@@ -80,5 +89,9 @@ void MpvIpcWatcher::processLine(const QByteArray &line)
     } else if (propertyName == QLatin1String("sub-delay")) {
         m_subtitleDelaySeconds = value.toDouble();
         m_hasSubtitleDelay = true;
+        return;
+    } else {
+        return;
     }
+    emit playbackStateChanged(m_positionSeconds, m_durationSeconds, m_paused);
 }
