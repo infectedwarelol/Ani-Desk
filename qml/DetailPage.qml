@@ -11,6 +11,7 @@ FocusScope {
     property var show: ({})
     property bool autoPlay: false
     property var episodes: []
+    property var episodeDetails: []
 
     readonly property var qualityOptions: ["best", "1080p", "720p", "480p", "worst"]
     readonly property var savedEntry: library.continueWatching.find(entry => entry.title === detail.show.title) || null
@@ -41,11 +42,18 @@ FocusScope {
                 return
             }
             detail.episodes = episodeNames
+            detail.episodeDetails = []
             if (detail.autoPlay) {
                 detail.autoPlay = false
                 if (detail.resumeEpisode !== "") {
                     library.play(detail.show, detail.resumeEpisode)
                 }
+            }
+        }
+
+        function onEpisodeDetailsLoaded(title, details) {
+            if (title === detail.show.title) {
+                detail.episodeDetails = details
             }
         }
     }
@@ -277,6 +285,7 @@ FocusScope {
         anchors.rightMargin: Theme.pageMargin
         anchors.bottomMargin: Theme.space3
         episodes: detail.episodes
+        details: detail.episodeDetails
         showTitle: detail.show.title || ""
         onEpisodeActivated: function (episode) {
             library.play(detail.show, episode)
