@@ -12,9 +12,14 @@ FocusScope {
     property string lastQuery: ""
     property bool gridActive: false
     property bool searching: false
+    property bool showingSuggestions: true
+    property string suggestionText: ""
     readonly property int columnCount: Math.max(1, Math.floor(resultsGrid.width / resultsGrid.cellWidth))
     readonly property bool scrolled: resultsGrid.contentY > 0
-    readonly property bool showEmptyHint: !searching && lastQuery.length > 0 && results.length === 0
+    readonly property bool showEmptyHint: !searching && !showingSuggestions && lastQuery.length > 0 && results.length === 0
+    readonly property int suggestionDelayMilliseconds: 300
+
+    Component.onCompleted: library.suggest("")
 
     function focusContent() {
         queryField.forceActiveFocus()
@@ -25,7 +30,9 @@ FocusScope {
         if (query.length === 0) {
             return
         }
+        suggestionTimer.stop()
         lastQuery = query
+        showingSuggestions = false
         searching = true
         library.search(query)
     }
@@ -36,8 +43,28 @@ FocusScope {
         }
     }
 
+    Timer {
+        id: suggestionTimer
+
+        interval: searchPage.suggestionDelayMilliseconds
+        onTriggered: library.suggest(queryField.text)
+    }
+
     Connections {
         target: library
+
+        function onSuggestionsReady(text, shows) {
+            if (!searchPage.showingSuggestions || text !== queryField.text.trim()) {
+                return
+            }
+            if (shows.length === 0 && text.length > 0 && searchPage.results.length > 0 && searchPage.suggestionText.length > 0) {
+                return
+            }
+            searchPage.suggestionText = text
+            searchPage.results = shows
+            searchPage.gridActive = false
+            resultsGrid.currentIndex = 0
+        }
 
         function onSearchFinished(shows) {
             searchPage.searching = false
@@ -109,6 +136,10 @@ FocusScope {
             rightPadding: Theme.space2
             selectByMouse: true
             onAccepted: searchPage.runSearch()
+            onTextEdited: {
+                searchPage.showingSuggestions = true
+                suggestionTimer.restart()
+            }
             Keys.onDownPressed: function (event) {
                 searchPage.enterGrid()
                 event.accepted = true
@@ -156,7 +187,13 @@ FocusScope {
         Text {
             color: Theme.muted
             font.pixelSize: Theme.fontLabel
-            text: searchPage.searching
+            text: searchPage.showingSuggestions
+                ? (searchPage.suggestionText.length === 0
+                    ? "Trending now"
+                    : (searchPage.results.length > 0
+                        ? "Top matches for “" + searchPage.suggestionText + "” · Enter for all sources"
+                        : "No matches for “" + searchPage.suggestionText + "”"))
+                : searchPage.searching
                 ? "Searching for “" + searchPage.lastQuery + "”"
                 : (searchPage.lastQuery.length === 0 ? ""
                     : (searchPage.results.length > 0

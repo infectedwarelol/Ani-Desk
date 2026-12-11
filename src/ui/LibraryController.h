@@ -58,6 +58,7 @@ public:
     Q_INVOKABLE double episodeProgress(const QString &title, const QString &episode) const;
     Q_INVOKABLE void refreshHome();
     Q_INVOKABLE void loadHomeRow(const QString &key);
+    Q_INVOKABLE void suggest(const QString &text);
     Q_INVOKABLE QVariantMap homeRow(const QString &key) const;
 
 signals:
@@ -77,6 +78,7 @@ signals:
     void showResolved(const QVariantMap &show);
     void episodesLoaded(const QString &title, const QStringList &episodes);
     void episodeDetailsLoaded(const QString &title, const QVariantList &details);
+    void suggestionsReady(const QString &text, const QVariantList &shows);
     void playbackStarted(const QString &title, const QString &episode);
     void playbackFinished(const QString &title, const QString &episode);
 
@@ -119,6 +121,7 @@ private:
     Operation m_operation = Operation::Idle;
 
     QString m_pendingQuery;
+    QString m_latestSuggestionText;
     QVariantMap m_pendingShow;
     QString m_pendingEpisode;
 };
