@@ -44,6 +44,7 @@ LibraryController::LibraryController(QObject *parent)
     connect(&m_backend, &AniCliBackend::playbackEnded, this, &LibraryController::handlePlaybackEnded);
     connect(&m_backend, &AniCliBackend::failed, this, &LibraryController::handleBackendFailure);
 
+    connect(&m_episodeMetadata, &EpisodeMetadata::detailsLoaded, this, &LibraryController::episodeDetailsLoaded);
     connect(&m_artwork, &ArtworkResolver::lookupStarted, this, &LibraryController::handleArtworkLookupStarted);
     connect(&m_artwork, &ArtworkResolver::lookupFinished, this, &LibraryController::handleArtworkLookupFinished);
     connect(&m_home, &HomeCatalog::rowsChanged, this, [this]() {
@@ -351,7 +352,9 @@ void LibraryController::handleEpisodesCompleted(const QStringList &episodes)
     }
     m_operation = Operation::Idle;
     setBusy(false);
-    emit episodesLoaded(m_pendingShow.value(QStringLiteral("title")).toString(), episodes);
+    const QString title = m_pendingShow.value(QStringLiteral("title")).toString();
+    emit episodesLoaded(title, episodes);
+    m_episodeMetadata.load(title, m_pendingShow.value(QStringLiteral("anilistId")).toInt(), episodes);
 }
 
 void LibraryController::handlePlaybackStarted()

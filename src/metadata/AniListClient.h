@@ -18,10 +18,12 @@ public:
 
     void searchMedia(const QString &title);
     void fetchPage(const QString &key, const QString &mediaArguments);
+    void fetchStreamingEpisodes(int anilistId);
 
 signals:
     void mediaFound(const QString &title, const QVariantMap &show);
     void pageFetched(const QString &key, const QVariantList &shows);
+    void streamingEpisodesFetched(int anilistId, const QVariantList &streamingEpisodes);
 
 private:
     using GraphQlHandler = std::function<void(const QJsonObject &data, bool succeeded)>;

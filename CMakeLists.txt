@@ -32,6 +32,8 @@ qt_add_executable(Ani-Desk
     src/metadata/AniListQueries.cpp
     src/metadata/ArtworkResolver.h
     src/metadata/ArtworkResolver.cpp
+    src/metadata/EpisodeMetadata.h
+    src/metadata/EpisodeMetadata.cpp
     src/storage/LibraryStore.h
     src/storage/LibraryStore.cpp
     src/storage/Storage.h

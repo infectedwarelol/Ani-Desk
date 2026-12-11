@@ -3,6 +3,7 @@
 #include "backend/AniCliBackend.h"
 #include "metadata/AniListClient.h"
 #include "metadata/ArtworkResolver.h"
+#include "metadata/EpisodeMetadata.h"
 #include "ui/HomeCatalog.h"
 
 #include <QList>
@@ -73,6 +74,7 @@ signals:
     void backendFailed(const QVariantMap &error);
     void showResolved(const QVariantMap &show);
     void episodesLoaded(const QString &title, const QStringList &episodes);
+    void episodeDetailsLoaded(const QString &title, const QVariantList &details);
     void playbackStarted(const QString &title, const QString &episode);
     void playbackFinished(const QString &title, const QString &episode);
 
@@ -98,6 +100,7 @@ private:
     AniListClient m_anilist;
     ArtworkResolver m_artwork{m_anilist};
     HomeCatalog m_home{m_anilist};
+    EpisodeMetadata m_episodeMetadata{m_anilist};
 
     QVariantList m_continueWatching;
     QVariantList m_favorites;

@@ -3,6 +3,7 @@
 #include "metadata/AniListQueries.h"
 #include "storage/Storage.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -54,6 +55,15 @@ void AniListClient::fetchPage(const QString &key, const QString &mediaArguments)
 {
     sendGraphQl(AniListQueries::pageQuery(mediaArguments), QJsonObject(), [this, key](const QJsonObject &data, bool succeeded) {
         emit pageFetched(key, succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
+    });
+}
+
+void AniListClient::fetchStreamingEpisodes(int anilistId)
+{
+    const QJsonObject variables{{QStringLiteral("id"), anilistId}};
+    sendGraphQl(AniListQueries::streamingEpisodesQuery(), variables, [this, anilistId](const QJsonObject &data, bool succeeded) {
+        const QJsonArray entries = data.value(QStringLiteral("Media")).toObject().value(QStringLiteral("streamingEpisodes")).toArray();
+        emit streamingEpisodesFetched(anilistId, succeeded ? entries.toVariantList() : QVariantList());
     });
 }
 

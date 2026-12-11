@@ -72,6 +72,11 @@ QString pageQuery(const QString &mediaArguments)
         .arg(QString::number(PageSize), mediaArguments, mediaFields);
 }
 
+QString streamingEpisodesQuery()
+{
+    return QStringLiteral("query($id:Int){ Media(id:$id){ streamingEpisodes { title thumbnail } } }");
+}
+
 QString trendingArguments()
 {
     return QStringLiteral("sort: TRENDING_DESC");
