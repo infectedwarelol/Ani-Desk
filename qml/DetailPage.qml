@@ -1,0 +1,270 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Window
+
+FocusScope {
+    id: detail
+
+    objectName: "detailPage"
+    focus: true
+
+    property var show: ({})
+    property bool autoPlay: false
+    property var episodes: []
+
+    readonly property var qualityOptions: ["best", "1080p", "720p", "480p", "worst"]
+    readonly property var savedEntry: library.continueWatching.find(entry => entry.title === detail.show.title) || null
+    readonly property string resumeEpisode: savedEntry && savedEntry.episode ? savedEntry.episode : (episodes.length > 0 ? episodes[0] : "")
+    readonly property bool favorite: isFavoriteShow(library.favorites)
+    readonly property string backdropSource: Theme.imageSource(show.bannerUrl || show.coverUrl)
+    readonly property string posterSource: Theme.imageSource(show.coverUrl)
+    readonly property string synopsis: show.description || ""
+    readonly property string metaLine: Theme.metaLine(show)
+
+    function isFavoriteShow(favorites) {
+        return favorites.length >= 0 && library.isFavorite(detail.show.title)
+    }
+
+    Component.onCompleted: library.openShow(show)
+
+    Connections {
+        target: library
+
+        function onShowResolved(resolvedShow) {
+            if (resolvedShow.query === detail.show.query && resolvedShow.anilistId === detail.show.anilistId) {
+                detail.show = resolvedShow
+            }
+        }
+
+        function onEpisodesLoaded(title, episodeNames) {
+            if (title !== detail.show.title) {
+                return
+            }
+            detail.episodes = episodeNames
+            if (detail.autoPlay) {
+                detail.autoPlay = false
+                if (detail.resumeEpisode !== "") {
+                    library.play(detail.show, detail.resumeEpisode)
+                }
+            }
+        }
+    }
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Backspace) {
+            Window.window.goBack()
+            event.accepted = true
+        } else if (event.key === Qt.Key_F && !event.isAutoRepeat) {
+            library.toggleFavorite(detail.show)
+            event.accepted = true
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.background
+    }
+
+    Image {
+        id: backdrop
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: parent.height * 0.6
+        source: detail.backdropSource
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        visible: status === Image.Ready
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: parent.height * 0.6
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: Theme.background }
+        }
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.top: parent.top
+        width: parent.width * 0.6
+        height: parent.height * 0.6
+
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.background }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
+    Rectangle {
+        id: posterFrame
+
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.pageMargin
+        anchors.top: parent.top
+        anchors.topMargin: 110
+        width: 200
+        height: 300
+        radius: Theme.radius
+        color: Theme.surface
+        clip: true
+
+        Image {
+            id: posterImage
+
+            anchors.fill: parent
+            source: detail.posterSource
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: status === Image.Ready
+        }
+
+        Text {
+            anchors.fill: parent
+            anchors.margins: 16
+            visible: !posterImage.visible
+            text: detail.show.title || ""
+            color: Theme.primaryText
+            font.pixelSize: 20
+            font.bold: true
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            maximumLineCount: 8
+        }
+    }
+
+    Column {
+        id: infoColumn
+
+        anchors.left: posterFrame.right
+        anchors.leftMargin: 32
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.pageMargin
+        anchors.top: posterFrame.top
+        spacing: 14
+
+        Text {
+            width: parent.width
+            text: detail.show.title || ""
+            color: Theme.primaryText
+            font.pixelSize: 36
+            font.bold: true
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+        }
+
+        Text {
+            text: detail.metaLine
+            color: Theme.muted
+            font.pixelSize: 15
+        }
+
+        Text {
+            width: parent.width
+            text: detail.synopsis
+            textFormat: Text.StyledText
+            color: Theme.primaryText
+            opacity: 0.85
+            font.pixelSize: 15
+            wrapMode: Text.WordWrap
+            maximumLineCount: 5
+            elide: Text.ElideRight
+        }
+
+        Row {
+            id: actionRow
+
+            spacing: 12
+            topPadding: 8
+
+            Keys.onDownPressed: function (event) {
+                episodeGrid.activate()
+                event.accepted = true
+            }
+
+            Button {
+                id: playButton
+
+                text: detail.savedEntry ? "Resume" : "Play"
+                highlighted: true
+                enabled: detail.resumeEpisode !== ""
+                activeFocusOnTab: true
+                onClicked: library.play(detail.show, detail.resumeEpisode)
+                Keys.onReturnPressed: playButton.clicked()
+
+                FocusFrame {
+                    active: playButton.activeFocus
+                }
+            }
+
+            Button {
+                id: favoriteButton
+
+                text: detail.favorite ? "In My List" : "My List"
+                activeFocusOnTab: true
+                onClicked: library.toggleFavorite(detail.show)
+                Keys.onReturnPressed: favoriteButton.clicked()
+
+                FocusFrame {
+                    active: favoriteButton.activeFocus
+                }
+            }
+
+            Switch {
+                id: dubSwitch
+
+                text: "Dub"
+                checked: library.mode === "dub"
+                activeFocusOnTab: true
+                onToggled: library.mode = checked ? "dub" : "sub"
+
+                FocusFrame {
+                    active: dubSwitch.activeFocus
+                }
+            }
+
+            ComboBox {
+                id: qualityBox
+
+                width: 140
+                model: detail.qualityOptions
+                currentIndex: detail.qualityOptions.indexOf(library.quality)
+                activeFocusOnTab: true
+                onActivated: library.quality = currentText
+
+                FocusFrame {
+                    active: qualityBox.activeFocus
+                }
+            }
+        }
+    }
+
+    EpisodeGrid {
+        id: episodeGrid
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: posterFrame.bottom
+        anchors.topMargin: 36
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Theme.pageMargin
+        anchors.rightMargin: Theme.pageMargin
+        anchors.bottomMargin: 24
+        episodes: detail.episodes
+        showTitle: detail.show.title || ""
+        onEpisodeActivated: function (episode) {
+            library.play(detail.show, episode)
+        }
+        onExitedUp: playButton.forceActiveFocus()
+    }
+}
