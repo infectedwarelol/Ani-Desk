@@ -17,13 +17,32 @@ FocusScope {
 
     implicitHeight: rowTitle.implicitHeight + Theme.space2 + listView.height
 
-    function scrollBy(distance) {
+    readonly property real arrowScrollDistance: Theme.cardWidth * 2
+    readonly property int wheelNotch: 120
+    property real pendingWheelDelta: 0
+
+    function scrollByWheel(delta) {
+        pendingWheelDelta += delta
+        const notches = pendingWheelDelta > 0 ? Math.floor(pendingWheelDelta / wheelNotch) : Math.ceil(pendingWheelDelta / wheelNotch)
+        if (notches === 0) {
+            return
+        }
+        pendingWheelDelta -= notches * wheelNotch
+        const runningTarget = scrollAnimation.running ? scrollAnimation.to : listView.contentX
+        scrollFrom(runningTarget, -notches * arrowScrollDistance)
+    }
+
+    function scrollFrom(startX, distance) {
         const lowestX = listView.originX
         const highestX = Math.max(lowestX, listView.originX + listView.contentWidth - listView.width)
         scrollAnimation.stop()
         scrollAnimation.from = listView.contentX
-        scrollAnimation.to = Math.max(lowestX, Math.min(highestX, listView.contentX + distance))
+        scrollAnimation.to = Math.max(lowestX, Math.min(highestX, startX + distance))
         scrollAnimation.restart()
+    }
+
+    function scrollBy(distance) {
+        scrollFrom(listView.contentX, distance)
     }
 
     Text {
@@ -84,6 +103,7 @@ FocusScope {
         clip: true
         focus: true
         visible: !row.showSkeleton
+        interactive: false
         boundsBehavior: Flickable.StopAtBounds
         currentIndex: 0
         model: row.items
@@ -92,6 +112,24 @@ FocusScope {
         preferredHighlightBegin: Theme.pageMargin
         preferredHighlightEnd: width - Theme.pageMargin
         highlightMoveDuration: Theme.durationNormal
+
+        WheelHandler {
+            orientation: Qt.Horizontal
+            blocking: false
+            target: null
+            onWheel: function (event) {
+                row.scrollByWheel(event.angleDelta.x)
+            }
+        }
+
+        WheelHandler {
+            orientation: Qt.Vertical
+            acceptedModifiers: Qt.ShiftModifier
+            target: null
+            onWheel: function (event) {
+                row.scrollByWheel(event.angleDelta.y)
+            }
+        }
 
         delegate: PosterCard {
             required property var modelData
@@ -122,7 +160,7 @@ FocusScope {
         opacity: rowHover.hovered || previousButton.activeFocus ? 1 : 0
         text: "‹"
         activeFocusOnTab: true
-        onClicked: row.scrollBy(-Theme.cardWidth * 2)
+        onClicked: row.scrollBy(-row.arrowScrollDistance)
         Keys.onReturnPressed: previousButton.clicked()
 
         FocusFrame {
@@ -141,7 +179,7 @@ FocusScope {
         opacity: rowHover.hovered || nextButton.activeFocus ? 1 : 0
         text: "›"
         activeFocusOnTab: true
-        onClicked: row.scrollBy(Theme.cardWidth * 2)
+        onClicked: row.scrollBy(row.arrowScrollDistance)
         Keys.onReturnPressed: nextButton.clicked()
 
         FocusFrame {
