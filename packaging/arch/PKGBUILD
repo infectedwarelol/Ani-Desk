@@ -1,0 +1,29 @@
+pkgname=ani-desk
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Streaming-style desktop GUI for ani-cli"
+arch=('x86_64' 'aarch64')
+url="https://github.com/infectedwarelol/Ani-Desk"
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'qt6-declarative' 'curl' 'mpv' 'grep' 'sed')
+optdepends=(
+    'ani-cli: anime search and playback backend (AUR)'
+    'yt-dlp: stream extraction used by ani-cli'
+    'ffmpeg: media handling used by ani-cli'
+    'fzf: interactive selection used by ani-cli'
+    'ani-skip-git: intro skipping for ani-cli (AUR)'
+)
+makedepends=('cmake' 'ninja')
+source=()
+sha256sums=()
+
+build() {
+    cmake -S "$startdir/../.." -B "$srcdir/build" -G Ninja \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$srcdir/build"
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}
