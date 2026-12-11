@@ -8,29 +8,68 @@ FocusScope {
     objectName: "homePage"
     focus: true
 
+    readonly property var heroShows: library.trending.slice(0, Theme.heroSlideCount)
+    readonly property int rowPageJump: 3
+    readonly property int rowCacheBuffer: Theme.cardFootprintHeight + Theme.space5 + Theme.space3 + Theme.space2
+
     Component.onCompleted: {
         if (library.trending.length === 0)
             library.refreshHome()
+        syncRowKeys()
     }
 
-    readonly property var heroShows: library.trending.slice(0, Theme.heroSlideCount)
-    readonly property var rowDefinitions: [
-        { title: "Continue watching", items: library.continueWatching, showProgress: true },
-        { title: "My list", items: library.favorites, showProgress: false },
-        { title: "Trending now", items: library.trending, showProgress: false },
-        { title: "Popular this season", items: library.popular, showProgress: false },
-        { title: "Recently watched", items: library.history, showProgress: false }
-    ].filter(definition => definition.items.length > 0)
+    ListModel {
+        id: rowKeysModel
+    }
+
+    Connections {
+        target: library.homeRows !== undefined ? library : null
+
+        function onHomeRowsChanged() {
+            home.syncRowKeys()
+        }
+    }
+
+    function isRowHidden(row) {
+        return row.loaded === true && (row.items || []).length === 0
+    }
+
+    function findRow(key) {
+        const rows = library.homeRows || []
+        for (let index = 0; index < rows.length; ++index) {
+            if (rows[index].key === key)
+                return rows[index]
+        }
+        return {}
+    }
+
+    function truncateRowKeysFrom(start) {
+        if (rowKeysModel.count > start)
+            rowKeysModel.remove(start, rowKeysModel.count - start)
+    }
+
+    function syncRowKeys() {
+        const rows = library.homeRows || []
+        const keys = rows.filter(row => !home.isRowHidden(row)).map(row => row.key)
+        for (let index = 0; index < keys.length; ++index) {
+            if (index < rowKeysModel.count && rowKeysModel.get(index).key === keys[index])
+                continue
+            truncateRowKeysFrom(index)
+            rowKeysModel.append({ key: keys[index] })
+        }
+        truncateRowKeysFrom(keys.length)
+    }
 
     function openDetail(selectedShow, autoPlay) {
         Window.window.showDetail(selectedShow, autoPlay)
     }
 
     function selectRow(index) {
-        if (rowList.count === 0) {
+        if (rowKeysModel.count === 0) {
             return
         }
-        rowList.currentIndex = Math.max(0, Math.min(rowList.count - 1, index))
+        rowList.currentIndex = Math.max(0, Math.min(rowKeysModel.count - 1, index))
+        rowList.positionViewAtIndex(rowList.currentIndex, ListView.Contain)
         rowList.currentItem.forceActiveFocus()
     }
 
@@ -40,6 +79,7 @@ FocusScope {
             if (rowList.currentIndex > 0) {
                 selectRow(rowList.currentIndex - 1)
             } else if (rowList.headerItem) {
+                rowList.positionViewAtBeginning()
                 rowList.headerItem.focusPrimary()
             }
             return true
@@ -47,10 +87,10 @@ FocusScope {
             selectRow(rowList.currentIndex + 1)
             return true
         case Qt.Key_PageUp:
-            selectRow(rowList.currentIndex - 3)
+            selectRow(rowList.currentIndex - rowPageJump)
             return true
         case Qt.Key_PageDown:
-            selectRow(rowList.currentIndex + 3)
+            selectRow(rowList.currentIndex + rowPageJump)
             return true
         case Qt.Key_Escape:
         case Qt.Key_Backspace:
@@ -74,17 +114,14 @@ FocusScope {
         id: rowList
 
         anchors.fill: parent
-        model: home.rowDefinitions
+        model: rowKeysModel
         keyNavigationEnabled: false
         clip: true
         spacing: Theme.space5
         currentIndex: 0
+        cacheBuffer: home.rowCacheBuffer
         boundsBehavior: Flickable.StopAtBounds
-        highlightFollowsCurrentItem: true
-        highlightRangeMode: ListView.ApplyRange
-        preferredHighlightBegin: height * 0.25
-        preferredHighlightEnd: height * 0.75
-        highlightMoveDuration: Theme.durationNormal
+        highlightFollowsCurrentItem: false
 
         header: HeroBanner {
             width: rowList.width
@@ -99,12 +136,21 @@ FocusScope {
         }
 
         delegate: PosterRow {
-            required property var modelData
+            required property string key
+
+            readonly property var rowState: home.findRow(key)
+
+            Component.onCompleted: {
+                if (library.loadHomeRow !== undefined)
+                    library.loadHomeRow(key)
+            }
 
             width: rowList.width
-            title: modelData.title
-            items: modelData.items
-            showProgress: modelData.showProgress
+            title: rowState.title || ""
+            items: rowState.items || []
+            loaded: rowState.loaded === true
+            loading: rowState.loading === true
+            showProgress: rowState.kind === "progress"
             focus: ListView.isCurrentItem
             onShowActivated: function (selectedShow) {
                 home.openDetail(selectedShow, false)

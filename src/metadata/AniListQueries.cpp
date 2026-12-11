@@ -2,37 +2,60 @@
 
 #include <QDate>
 #include <QJsonArray>
+#include <QStringList>
 
 namespace
 {
 constexpr int PageSize = 20;
-const QString mediaFields = QStringLiteral("id idMal title { romaji english } description coverImage { extraLarge } bannerImage episodes averageScore seasonYear");
+const QString mediaFields = QStringLiteral("id idMal title { romaji english } description coverImage { extraLarge } bannerImage episodes averageScore seasonYear genres format");
+const QString genreKeyPrefix = QStringLiteral("genre:");
+const QString winter = QStringLiteral("WINTER");
+const QString spring = QStringLiteral("SPRING");
+const QString summer = QStringLiteral("SUMMER");
+const QString fall = QStringLiteral("FALL");
 
-QString currentSeasonArguments()
+struct SeasonSpan
 {
-    const QDate today = QDate::currentDate();
-    const int month = today.month();
-    int seasonYear = today.year();
-    QString season;
+    QString name;
+    int year;
+};
+
+SeasonSpan seasonOf(const QDate &date)
+{
+    const int month = date.month();
+    const int year = date.year();
     if (month == 12) {
-        season = QStringLiteral("WINTER");
-        ++seasonYear;
-    } else if (month <= 2) {
-        season = QStringLiteral("WINTER");
-    } else if (month <= 5) {
-        season = QStringLiteral("SPRING");
-    } else if (month <= 8) {
-        season = QStringLiteral("SUMMER");
-    } else {
-        season = QStringLiteral("FALL");
+        return {winter, year + 1};
     }
-    return QStringLiteral("season: %1, seasonYear: %2").arg(season).arg(seasonYear);
+    if (month <= 2) {
+        return {winter, year};
+    }
+    if (month <= 5) {
+        return {spring, year};
+    }
+    if (month <= 8) {
+        return {summer, year};
+    }
+    return {fall, year};
 }
 
-QString pageQuery(const QString &mediaArguments)
+SeasonSpan nextSeasonOf(const SeasonSpan &season)
 {
-    return QStringLiteral("query { Page(perPage: %1) { media(%2, type: ANIME) { %3 } } }")
-        .arg(QString::number(PageSize), mediaArguments, mediaFields);
+    if (season.name == winter) {
+        return {spring, season.year};
+    }
+    if (season.name == spring) {
+        return {summer, season.year};
+    }
+    if (season.name == summer) {
+        return {fall, season.year};
+    }
+    return {winter, season.year + 1};
+}
+
+QString seasonArguments(const SeasonSpan &season)
+{
+    return QStringLiteral("season: %1, seasonYear: %2").arg(season.name).arg(season.year);
 }
 }
 
@@ -43,14 +66,63 @@ QString mediaSearch()
     return QStringLiteral("query ($search: String) { Media(search: $search, type: ANIME) { %1 } }").arg(mediaFields);
 }
 
-QString trendingPage()
+QString pageQuery(const QString &mediaArguments)
 {
-    return pageQuery(QStringLiteral("sort: TRENDING_DESC"));
+    return QStringLiteral("query { Page(perPage: %1) { media(%2, type: ANIME, isAdult: false) { %3 } } }")
+        .arg(QString::number(PageSize), mediaArguments, mediaFields);
 }
 
-QString popularPage()
+QString trendingArguments()
 {
-    return pageQuery(QStringLiteral("sort: POPULARITY_DESC, ") + currentSeasonArguments());
+    return QStringLiteral("sort: TRENDING_DESC");
+}
+
+QString popularSeasonArguments()
+{
+    return QStringLiteral("sort: POPULARITY_DESC, ") + seasonArguments(seasonOf(QDate::currentDate()));
+}
+
+QString airingNowArguments()
+{
+    return QStringLiteral("status: RELEASING, sort: POPULARITY_DESC");
+}
+
+QString topRatedArguments()
+{
+    return QStringLiteral("sort: SCORE_DESC");
+}
+
+QString upcomingArguments()
+{
+    return QStringLiteral("sort: POPULARITY_DESC, ") + seasonArguments(nextSeasonOf(seasonOf(QDate::currentDate())));
+}
+
+QString genreArguments(const QString &genre)
+{
+    return QStringLiteral("genre: \"%1\", sort: POPULARITY_DESC").arg(genre);
+}
+
+QString homeRowArguments(const QString &key)
+{
+    if (key == QLatin1String("trending")) {
+        return trendingArguments();
+    }
+    if (key == QLatin1String("popularSeason")) {
+        return popularSeasonArguments();
+    }
+    if (key == QLatin1String("airingNow")) {
+        return airingNowArguments();
+    }
+    if (key == QLatin1String("topRated")) {
+        return topRatedArguments();
+    }
+    if (key == QLatin1String("upcoming")) {
+        return upcomingArguments();
+    }
+    if (key.startsWith(genreKeyPrefix)) {
+        return genreArguments(key.mid(genreKeyPrefix.size()));
+    }
+    return QString();
 }
 
 QVariantMap showFromMedia(const QJsonObject &media)
@@ -67,6 +139,11 @@ QVariantMap showFromMedia(const QJsonObject &media)
         alternativeTitles.append(english);
     }
 
+    QStringList genres;
+    for (const QJsonValue &genre : media.value(QStringLiteral("genres")).toArray()) {
+        genres.append(genre.toString());
+    }
+
     const QString coverUrl = media.value(QStringLiteral("coverImage")).toObject().value(QStringLiteral("extraLarge")).toString();
 
     QVariantMap show;
@@ -81,6 +158,8 @@ QVariantMap showFromMedia(const QJsonObject &media)
     show.insert(QStringLiteral("episodesTotal"), media.value(QStringLiteral("episodes")).toInt());
     show.insert(QStringLiteral("score"), media.value(QStringLiteral("averageScore")).toInt());
     show.insert(QStringLiteral("year"), media.value(QStringLiteral("seasonYear")).toInt());
+    show.insert(QStringLiteral("genres"), genres);
+    show.insert(QStringLiteral("format"), media.value(QStringLiteral("format")).toString());
     return show;
 }
 

@@ -41,6 +41,8 @@ qt_add_executable(Ani-Desk
     src/system/OsRelease.h
     src/system/OsRelease.cpp
     src/ui/ImageCacheProvider.h
+    src/ui/HomeCatalog.h
+    src/ui/HomeCatalog.cpp
     src/ui/ImageCacheProvider.cpp
     src/ui/LibraryController.h
     src/ui/LibraryController.cpp

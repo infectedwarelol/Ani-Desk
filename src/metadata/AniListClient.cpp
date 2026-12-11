@@ -50,17 +50,10 @@ void AniListClient::searchMedia(const QString &title)
     });
 }
 
-void AniListClient::fetchTrending()
+void AniListClient::fetchPage(const QString &key, const QString &mediaArguments)
 {
-    sendGraphQl(AniListQueries::trendingPage(), QJsonObject(), [this](const QJsonObject &data, bool succeeded) {
-        emit trendingFetched(succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
-    });
-}
-
-void AniListClient::fetchPopular()
-{
-    sendGraphQl(AniListQueries::popularPage(), QJsonObject(), [this](const QJsonObject &data, bool succeeded) {
-        emit popularFetched(succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
+    sendGraphQl(AniListQueries::pageQuery(mediaArguments), QJsonObject(), [this, key](const QJsonObject &data, bool succeeded) {
+        emit pageFetched(key, succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
     });
 }
 

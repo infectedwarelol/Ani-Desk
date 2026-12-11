@@ -3,6 +3,7 @@
 #include "backend/AniCliBackend.h"
 #include "metadata/AniListClient.h"
 #include "metadata/ArtworkResolver.h"
+#include "ui/HomeCatalog.h"
 
 #include <QList>
 #include <QObject>
@@ -21,6 +22,7 @@ class LibraryController final : public QObject
     Q_PROPERTY(QVariantList continueWatching READ continueWatching NOTIFY continueWatchingChanged)
     Q_PROPERTY(QVariantList favorites READ favorites NOTIFY favoritesChanged)
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
+    Q_PROPERTY(QVariantList homeRows READ homeRows NOTIFY homeRowsChanged)
     Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY settingsChanged)
     Q_PROPERTY(QString quality READ quality WRITE setQuality NOTIFY settingsChanged)
     Q_PROPERTY(bool skipIntro READ skipIntro WRITE setSkipIntro NOTIFY settingsChanged)
@@ -36,6 +38,7 @@ public:
     QVariantList continueWatching() const;
     QVariantList favorites() const;
     QVariantList history() const;
+    QVariantList homeRows() const;
     QString mode() const;
     QString quality() const;
     bool skipIntro() const;
@@ -53,6 +56,7 @@ public:
     Q_INVOKABLE bool isFavorite(const QString &title) const;
     Q_INVOKABLE double episodeProgress(const QString &title, const QString &episode) const;
     Q_INVOKABLE void refreshHome();
+    Q_INVOKABLE void loadHomeRow(const QString &key);
 
 signals:
     void busyChanged();
@@ -61,6 +65,7 @@ signals:
     void continueWatchingChanged();
     void favoritesChanged();
     void historyChanged();
+    void homeRowsChanged();
     void settingsChanged();
     void playingChanged();
 
@@ -92,9 +97,8 @@ private:
     AniCliBackend m_backend;
     AniListClient m_anilist;
     ArtworkResolver m_artwork{m_anilist};
+    HomeCatalog m_home{m_anilist};
 
-    QVariantList m_trending;
-    QVariantList m_popular;
     QVariantList m_continueWatching;
     QVariantList m_favorites;
     QVariantList m_history;

@@ -36,6 +36,7 @@ LibraryController::LibraryController(QObject *parent)
     m_continueWatching = LibraryStore::continueWatching();
     m_favorites = LibraryStore::favorites();
     m_history = LibraryStore::history();
+    m_home.setLocalItems(m_continueWatching, m_favorites, m_history);
 
     connect(&m_backend, &AniCliBackend::searchCompleted, this, &LibraryController::handleSearchCompleted);
     connect(&m_backend, &AniCliBackend::episodesCompleted, this, &LibraryController::handleEpisodesCompleted);
@@ -45,12 +46,9 @@ LibraryController::LibraryController(QObject *parent)
 
     connect(&m_artwork, &ArtworkResolver::lookupStarted, this, &LibraryController::handleArtworkLookupStarted);
     connect(&m_artwork, &ArtworkResolver::lookupFinished, this, &LibraryController::handleArtworkLookupFinished);
-    connect(&m_anilist, &AniListClient::trendingFetched, this, [this](const QVariantList &shows) {
-        m_trending = shows;
+    connect(&m_home, &HomeCatalog::rowsChanged, this, [this]() {
+        emit homeRowsChanged();
         emit trendingChanged();
-    });
-    connect(&m_anilist, &AniListClient::popularFetched, this, [this](const QVariantList &shows) {
-        m_popular = shows;
         emit popularChanged();
     });
 }
@@ -67,12 +65,12 @@ QString LibraryController::busyMessage() const
 
 QVariantList LibraryController::trending() const
 {
-    return m_trending;
+    return m_home.itemsFor(trendingRowKey);
 }
 
 QVariantList LibraryController::popular() const
 {
-    return m_popular;
+    return m_home.itemsFor(popularSeasonRowKey);
 }
 
 QVariantList LibraryController::continueWatching() const
@@ -88,6 +86,11 @@ QVariantList LibraryController::favorites() const
 QVariantList LibraryController::history() const
 {
     return m_history;
+}
+
+QVariantList LibraryController::homeRows() const
+{
+    return m_home.rows();
 }
 
 QString LibraryController::mode() const
@@ -214,6 +217,7 @@ void LibraryController::toggleFavorite(const QVariantMap &show)
     }
     LibraryStore::saveFavorites(m_favorites);
     emit favoritesChanged();
+    m_home.setLocalItems(m_continueWatching, m_favorites, m_history);
 }
 
 bool LibraryController::isFavorite(const QString &title) const
@@ -234,8 +238,12 @@ double LibraryController::episodeProgress(const QString &title, const QString &e
 
 void LibraryController::refreshHome()
 {
-    m_anilist.fetchTrending();
-    m_anilist.fetchPopular();
+    m_home.loadRow(trendingRowKey, true);
+}
+
+void LibraryController::loadHomeRow(const QString &key)
+{
+    m_home.loadRow(key, false);
 }
 
 void LibraryController::setBusy(bool busy, const QString &message)
@@ -399,4 +407,5 @@ void LibraryController::recordPlayback(double positionSeconds, double progress)
     m_continueWatching = LibraryStore::recordContinueWatching(m_continueWatching, entry, progress);
     LibraryStore::saveContinueWatching(m_continueWatching);
     emit continueWatchingChanged();
+    m_home.setLocalItems(m_continueWatching, m_favorites, m_history);
 }

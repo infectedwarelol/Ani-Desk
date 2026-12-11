@@ -7,6 +7,11 @@ FocusScope {
     property string title: ""
     property var items: []
     property bool showProgress: false
+    property bool loaded: false
+    property bool loading: false
+
+    readonly property bool showSkeleton: !loaded || loading
+    readonly property int skeletonCount: 7
 
     signal showActivated(var show)
 
@@ -42,6 +47,28 @@ FocusScope {
         easing.type: Easing.OutCubic
     }
 
+    Row {
+        id: skeletonRow
+
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.pageMargin
+        anchors.top: listView.top
+        anchors.topMargin: Theme.space1
+        spacing: Theme.cardSpacing
+        visible: row.showSkeleton
+
+        Repeater {
+            model: row.skeletonCount
+
+            Rectangle {
+                width: Theme.cardWidth
+                height: Theme.cardHeight
+                radius: Theme.radius
+                color: Theme.surface
+            }
+        }
+    }
+
     ListView {
         id: listView
 
@@ -56,9 +83,10 @@ FocusScope {
         rightMargin: 0
         clip: true
         focus: true
+        visible: !row.showSkeleton
+        interactive: false
         currentIndex: 0
         model: row.items
-        boundsBehavior: Flickable.StopAtBounds
         highlightFollowsCurrentItem: true
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: Theme.pageMargin
@@ -79,16 +107,20 @@ FocusScope {
         }
     }
 
-    HoverHandler {
-        id: rowHover
-    }
-
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: function (event) {
-            const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
-            row.scrollBy(-delta)
+            const horizontal = event.angleDelta.x !== 0
+            if (!horizontal && (event.modifiers & Qt.ShiftModifier) === 0) {
+                event.accepted = false
+                return
+            }
+            row.scrollBy(-(horizontal ? event.angleDelta.x : event.angleDelta.y))
         }
+    }
+
+    HoverHandler {
+        id: rowHover
     }
 
     Button {
