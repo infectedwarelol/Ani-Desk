@@ -84,7 +84,7 @@ FocusScope {
         clip: true
         focus: true
         visible: !row.showSkeleton
-        interactive: false
+        boundsBehavior: Flickable.StopAtBounds
         currentIndex: 0
         model: row.items
         highlightFollowsCurrentItem: true
@@ -104,18 +104,6 @@ FocusScope {
             onActivated: function (activatedShow) {
                 row.showActivated(activatedShow)
             }
-        }
-    }
-
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: function (event) {
-            const horizontal = event.angleDelta.x !== 0
-            if (!horizontal && (event.modifiers & Qt.ShiftModifier) === 0) {
-                event.accepted = false
-                return
-            }
-            row.scrollBy(-(horizontal ? event.angleDelta.x : event.angleDelta.y))
         }
     }
 
