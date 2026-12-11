@@ -11,7 +11,14 @@ FocusScope {
     property var results: []
     property string lastQuery: ""
     property bool gridActive: false
+    property bool searching: false
     readonly property int columnCount: Math.max(1, Math.floor(resultsGrid.width / resultsGrid.cellWidth))
+    readonly property bool scrolled: resultsGrid.contentY > 0
+    readonly property bool showEmptyHint: !searching && lastQuery.length > 0 && results.length === 0
+
+    function focusContent() {
+        queryField.forceActiveFocus()
+    }
 
     function runSearch() {
         const query = queryField.text.trim()
@@ -19,6 +26,7 @@ FocusScope {
             return
         }
         lastQuery = query
+        searching = true
         library.search(query)
     }
 
@@ -32,9 +40,14 @@ FocusScope {
         target: library
 
         function onSearchFinished(shows) {
+            searchPage.searching = false
             searchPage.results = shows
             searchPage.gridActive = false
             resultsGrid.currentIndex = 0
+        }
+
+        function onBackendFailed() {
+            searchPage.searching = false
         }
     }
 
@@ -58,30 +71,13 @@ FocusScope {
         color: Theme.background
     }
 
-    Button {
-        id: backButton
-
-        anchors.left: parent.left
-        anchors.leftMargin: Theme.pageMargin
-        anchors.top: parent.top
-        anchors.topMargin: Theme.space3
-        text: "← Back"
-        activeFocusOnTab: true
-        onClicked: Window.window.goBack()
-        Keys.onReturnPressed: backButton.clicked()
-
-        FocusFrame {
-            active: backButton.activeFocus
-        }
-    }
-
     Text {
         id: heading
 
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
-        anchors.top: backButton.bottom
-        anchors.topMargin: Theme.space3
+        anchors.top: parent.top
+        anchors.topMargin: Theme.navHeight + Theme.space2
         text: "Search"
         color: Theme.primaryText
         font.pixelSize: Theme.fontHeading
@@ -117,6 +113,10 @@ FocusScope {
                 searchPage.enterGrid()
                 event.accepted = true
             }
+            Keys.onUpPressed: function (event) {
+                Window.window.focusNav()
+                event.accepted = true
+            }
 
             background: Rectangle {
                 color: Theme.surface
@@ -144,18 +144,57 @@ FocusScope {
         }
     }
 
-    Text {
-        id: statusLabel
+    Column {
+        id: statusColumn
 
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
         anchors.top: searchRow.bottom
         anchors.topMargin: Theme.space2
-        color: Theme.muted
-        font.pixelSize: Theme.fontLabel
-        text: searchPage.lastQuery.length === 0 ? "" : (searchPage.results.length > 0
-            ? searchPage.results.length + " results for '" + searchPage.lastQuery + "'"
-            : "No results for '" + searchPage.lastQuery + "'")
+        spacing: Theme.space1
+
+        Text {
+            color: Theme.muted
+            font.pixelSize: Theme.fontLabel
+            text: searchPage.searching
+                ? "Searching for “" + searchPage.lastQuery + "”"
+                : (searchPage.lastQuery.length === 0 ? ""
+                    : (searchPage.results.length > 0
+                        ? searchPage.results.length + " results for “" + searchPage.lastQuery + "”"
+                        : "No results for “" + searchPage.lastQuery + "”"))
+        }
+
+        Text {
+            visible: searchPage.showEmptyHint
+            color: Theme.muted
+            font.pixelSize: Theme.fontLabel
+            text: "Check the spelling or try a different title."
+        }
+    }
+
+    Flow {
+        id: skeletonFlow
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: statusColumn.bottom
+        anchors.leftMargin: Theme.pageMargin
+        anchors.rightMargin: Theme.pageMargin
+        anchors.topMargin: Theme.space2
+        spacing: Theme.space2
+        visible: searchPage.searching
+        clip: true
+
+        Repeater {
+            model: 12
+
+            Rectangle {
+                width: Theme.cardWidth
+                height: Theme.cardHeight
+                radius: Theme.radius
+                color: Theme.surface
+            }
+        }
     }
 
     GridView {
@@ -163,7 +202,7 @@ FocusScope {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: statusLabel.bottom
+        anchors.top: statusColumn.bottom
         anchors.bottom: parent.bottom
         anchors.topMargin: Theme.space2
         leftMargin: Theme.pageMargin
@@ -173,6 +212,7 @@ FocusScope {
         cellWidth: Theme.cardWidth + Theme.space2
         cellHeight: Theme.cardFootprintHeight + Theme.space3
         clip: true
+        visible: !searchPage.searching
         model: searchPage.results
         keyNavigationWraps: false
         boundsBehavior: Flickable.StopAtBounds

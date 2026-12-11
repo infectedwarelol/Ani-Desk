@@ -5,6 +5,7 @@ FocusScope {
     id: hero
 
     property var shows: []
+    property bool failed: false
     property int currentIndex: 0
     readonly property int slideCount: Math.min(Theme.heroSlideCount, shows.length)
     readonly property var show: slideCount > 0 ? shows[Math.min(currentIndex, slideCount - 1)] : ({})
@@ -17,26 +18,36 @@ FocusScope {
     signal playRequested(var show)
     signal detailsRequested(var show)
     signal downRequested()
+    signal upRequested()
+    signal retryRequested()
 
     function isFavoriteShow(favorites) {
         return favorites.length >= 0 && library.isFavorite(hero.show.title)
     }
 
     function focusPrimary() {
-        playButton.forceActiveFocus()
+        if (hero.hasShow) {
+            playButton.forceActiveFocus()
+        } else if (hero.failed) {
+            retryButton.forceActiveFocus()
+        }
     }
 
     function showSlide(index) {
         hero.currentIndex = index
     }
 
-    implicitHeight: hasShow ? Theme.heroHeight : 0
+    implicitHeight: Theme.heroHeight
     height: implicitHeight
-    visible: hasShow
     clip: true
 
     Keys.onDownPressed: function (event) {
         hero.downRequested()
+        event.accepted = true
+    }
+
+    Keys.onUpPressed: function (event) {
+        hero.upRequested()
         event.accepted = true
     }
 
@@ -108,6 +119,7 @@ FocusScope {
         anchors.bottomMargin: Theme.space6
         width: Math.min(hero.width * 0.46, 560)
         spacing: Theme.space2
+        visible: hero.hasShow
 
         Text {
             width: parent.width
@@ -220,6 +232,48 @@ FocusScope {
                         active: dot.activeFocus
                     }
                 }
+            }
+        }
+    }
+
+    Column {
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.pageMargin
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.space6
+        width: Math.min(hero.width * 0.46, 560)
+        spacing: Theme.space2
+        visible: !hero.hasShow && hero.failed
+
+        Text {
+            width: parent.width
+            text: "Could not load titles"
+            color: Theme.primaryText
+            font.pixelSize: Theme.fontHeading
+            font.weight: Theme.weightStrong
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            width: parent.width
+            text: "Check your connection, then try again."
+            color: Theme.muted
+            font.pixelSize: Theme.fontLabel
+            wrapMode: Text.WordWrap
+        }
+
+        Button {
+            id: retryButton
+
+            topPadding: Theme.space1
+            text: "Retry"
+            highlighted: true
+            activeFocusOnTab: true
+            onClicked: hero.retryRequested()
+            Keys.onReturnPressed: retryButton.clicked()
+
+            FocusFrame {
+                active: retryButton.activeFocus
             }
         }
     }

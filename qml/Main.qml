@@ -25,11 +25,75 @@ ApplicationWindow {
 
     readonly property Component homePage: Component { HomePage {} }
     readonly property Component searchPage: Component { SearchPage {} }
+    readonly property Component myListPage: Component { MyListPage {} }
     readonly property Component detailPage: Component { DetailPage {} }
     readonly property Component dependencyPage: Component { DependencyPage {} }
 
+    readonly property var navEntries: [
+        { label: "Home", pageName: "homePage" },
+        { label: "Search", pageName: "searchPage" },
+        { label: "My list", pageName: "myListPage" },
+        { label: "Settings", pageName: "" }
+    ]
+    readonly property var currentPage: stack.currentItem
+    readonly property bool navVisible: currentPageName() !== "dependencyPage" || dependencies.ready
+    readonly property bool navTransparent: currentPageName() === "homePage" && currentPage.scrolled !== true
+
     function currentPageName() {
         return stack.currentItem ? stack.currentItem.objectName : ""
+    }
+
+    function pageComponent(pageName) {
+        switch (pageName) {
+        case "homePage":
+            return window.homePage
+        case "searchPage":
+            return window.searchPage
+        case "myListPage":
+            return window.myListPage
+        default:
+            return null
+        }
+    }
+
+    function navEntryIndex(pageName) {
+        for (let index = 0; index < navEntries.length; ++index) {
+            if (pageName !== "" && navEntries[index].pageName === pageName)
+                return index
+        }
+        return 0
+    }
+
+    function navigateTo(pageName) {
+        if (currentPageName() === pageName)
+            return
+        stack.clear(StackView.Immediate)
+        if (pageName !== "homePage")
+            stack.push(window.homePage, {}, StackView.Immediate)
+        stack.push(pageComponent(pageName), {}, StackView.Immediate)
+    }
+
+    function focusNav() {
+        navRepeater.itemAt(navEntryIndex(currentPageName())).forceActiveFocus()
+    }
+
+    function focusPage() {
+        const page = stack.currentItem
+        if (page && page.focusContent !== undefined)
+            page.focusContent()
+    }
+
+    function keyHints() {
+        switch (currentPageName()) {
+        case "homePage":
+            return ["A/Enter Select", "B/Esc Back", "Y// Search", "X/F My list", "Start/Menu Settings"]
+        case "searchPage":
+            return ["A/Enter Select", "B/Esc Back", "Y// Search", "Start/Menu Settings"]
+        case "myListPage":
+            return ["A/Enter Open", "X/F Remove", "B/Esc Back", "Start/Menu Settings"]
+        default:
+            return ["A/Enter Select", "B/Esc Back"]
+        }
     }
 
     function showDetail(show, autoPlay) {
@@ -66,6 +130,12 @@ ApplicationWindow {
         settingsPopup.open()
     }
 
+    function restoreFocusAfterToast() {
+        if (window.activeFocusItem === null) {
+            window.focusPage()
+        }
+    }
+
     StackView {
         id: stack
 
@@ -78,9 +148,196 @@ ApplicationWindow {
         }
 
         Keys.onPressed: function (event) {
-            if (event.key === Qt.Key_Slash || (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier))) {
+            const withControl = (event.modifiers & Qt.ControlModifier) !== 0
+            if (event.key === Qt.Key_Slash || (event.key === Qt.Key_F && withControl)) {
                 window.showSearch()
                 event.accepted = true
+            } else if (event.key === Qt.Key_F && !event.isAutoRepeat && window.navVisible && window.currentPageName() !== "myListPage") {
+                window.navigateTo("myListPage")
+                event.accepted = true
+            }
+        }
+    }
+
+    Item {
+        id: navBar
+
+        z: 20
+        visible: window.navVisible
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: Theme.navHeight
+
+        Rectangle {
+            anchors.fill: parent
+            color: window.navTransparent ? "transparent" : Theme.background
+        }
+
+        Row {
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.pageMargin
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.space4
+
+            Text {
+                text: "Ani-Desk"
+                color: Theme.primaryText
+                font.pixelSize: Theme.fontTitle
+                font.weight: Theme.weightStrong
+            }
+
+            Repeater {
+                id: navRepeater
+
+                model: window.navEntries
+
+                delegate: Item {
+                    id: navItem
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool current: modelData.pageName !== "" && window.currentPageName() === modelData.pageName
+
+                    function activate() {
+                        if (modelData.pageName === "") {
+                            window.openSettings()
+                        } else {
+                            window.navigateTo(modelData.pageName)
+                        }
+                    }
+
+                    width: navLabel.implicitWidth + 2 * Theme.space2
+                    height: Theme.navHeight
+                    activeFocusOnTab: true
+
+                    Keys.onPressed: function (event) {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            navItem.activate()
+                        } else if (event.key === Qt.Key_Down) {
+                            window.focusPage()
+                        } else if (event.key === Qt.Key_Left) {
+                            navRepeater.itemAt(Math.max(0, navItem.index - 1)).forceActiveFocus()
+                        } else if (event.key === Qt.Key_Right) {
+                            navRepeater.itemAt(Math.min(navRepeater.count - 1, navItem.index + 1)).forceActiveFocus()
+                        } else {
+                            return
+                        }
+                        event.accepted = true
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: navItem.activate()
+                    }
+
+                    Text {
+                        id: navLabel
+
+                        anchors.centerIn: parent
+                        text: navItem.modelData.label
+                        color: navItem.activeFocus || navItem.current ? Theme.primaryText : Theme.muted
+                        font.pixelSize: Theme.fontLabel
+                        font.weight: Theme.weightStrong
+                    }
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: Theme.focusWidth
+                        color: Theme.accent
+                        visible: navItem.current
+                    }
+
+                    FocusFrame {
+                        active: navItem.activeFocus
+                    }
+                }
+            }
+        }
+    }
+
+    Row {
+        id: keyHintStrip
+
+        z: 6
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: Theme.space3
+        anchors.bottomMargin: Theme.space2
+        spacing: Theme.space1
+
+        Repeater {
+            model: window.keyHints()
+
+            delegate: Rectangle {
+                required property string modelData
+
+                width: hintText.implicitWidth + 2 * Theme.space1
+                height: Theme.chipHeight
+                radius: Theme.radius
+                color: Theme.surface
+
+                Text {
+                    id: hintText
+
+                    anchors.centerIn: parent
+                    text: parent.modelData
+                    color: Theme.muted
+                    font.pixelSize: Theme.fontCaption
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: busyToast
+
+        z: 90
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Theme.space3
+        anchors.bottomMargin: Theme.space3
+        width: toastText.implicitWidth + cancelToastButton.implicitWidth + 3 * Theme.space2
+        height: Theme.controlHeight
+        radius: Theme.radius
+        color: Theme.surfaceRaised
+        visible: library.busy && !library.playing
+
+        onVisibleChanged: {
+            if (visible) {
+                cancelToastButton.forceActiveFocus()
+            } else {
+                Qt.callLater(window.restoreFocusAfterToast)
+            }
+        }
+
+        Text {
+            id: toastText
+
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.space2
+            anchors.verticalCenter: parent.verticalCenter
+            text: library.busyMessage
+            color: Theme.primaryText
+            font.pixelSize: Theme.fontLabel
+        }
+
+        Button {
+            id: cancelToastButton
+
+            anchors.left: toastText.right
+            anchors.leftMargin: Theme.space2
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Cancel"
+            activeFocusOnTab: true
+            onClicked: library.cancel()
+            Keys.onReturnPressed: cancelToastButton.clicked()
+
+            FocusFrame {
+                active: cancelToastButton.activeFocus
             }
         }
     }
@@ -90,7 +347,7 @@ ApplicationWindow {
 
         anchors.fill: parent
         color: Theme.scrim
-        visible: library.busy
+        visible: library.busy && library.playing
         z: 100
 
         onVisibleChanged: {
