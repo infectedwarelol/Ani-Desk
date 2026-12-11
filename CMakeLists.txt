@@ -13,7 +13,15 @@ qt_policy(SET QTP0004 NEW)
 
 include(GNUInstallDirs)
 
+set(ANI_DESK_DISCORD_CLIENT_ID "1581089817029115987" CACHE STRING "Discord application client ID used for Rich Presence")
+
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+set(AniDeskMenuCaptureScript ${CMAKE_CURRENT_SOURCE_DIR}/src/backend/menu-capture.sh)
+if(WIN32)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/src/backend/menu-capture.sh ${CMAKE_CURRENT_BINARY_DIR}/menu-capture.sh COPYONLY NEWLINE_STYLE LF)
+    set(AniDeskMenuCaptureScript ${CMAKE_CURRENT_BINARY_DIR}/menu-capture.sh)
+endif()
 
 qt_add_executable(Ani-Desk
     src/main.cpp
@@ -23,6 +31,8 @@ qt_add_executable(Ani-Desk
     src/backend/MpvIpcWatcher.cpp
     src/backend/ProcessRunner.h
     src/backend/ProcessRunner.cpp
+    src/discord/DiscordPresence.h
+    src/discord/DiscordPresence.cpp
     src/backend/menu-capture.sh
     src/input/GamepadInput.h
     src/input/GamepadInput.cpp
@@ -71,6 +81,7 @@ qt_add_qml_module(Ani-Desk
 )
 
 target_include_directories(Ani-Desk PRIVATE src)
+target_compile_definitions(Ani-Desk PRIVATE ANI_DESK_DISCORD_CLIENT_ID="${ANI_DESK_DISCORD_CLIENT_ID}")
 
 target_link_libraries(Ani-Desk PRIVATE
     Qt6::Core
@@ -85,14 +96,29 @@ target_compile_options(Ani-Desk PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic>
 )
 
+if(WIN32)
+    set_target_properties(Ani-Desk PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
 add_custom_command(TARGET Ani-Desk POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/backend/menu-capture.sh
+        ${AniDeskMenuCaptureScript}
         $<TARGET_FILE_DIR:Ani-Desk>/menu-capture.sh
     VERBATIM
 )
 
 install(TARGETS Ani-Desk RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(CODE "file(CREATE_LINK Ani-Desk \"\$ENV{DESTDIR}${CMAKE_INSTALL_FULL_BINDIR}/ani-desk\" SYMBOLIC)")
-install(PROGRAMS src/backend/menu-capture.sh DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ani-desk)
-install(FILES data/Ani-Desk.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+
+if(WIN32)
+    install(FILES ${AniDeskMenuCaptureScript} DESTINATION ${CMAKE_INSTALL_BINDIR})
+    qt_generate_deploy_qml_app_script(
+        TARGET Ani-Desk
+        OUTPUT_SCRIPT AniDeskDeployScript
+        NO_UNSUPPORTED_PLATFORM_ERROR
+    )
+    install(SCRIPT ${AniDeskDeployScript})
+elseif(UNIX AND NOT APPLE)
+    install(CODE "file(CREATE_LINK Ani-Desk \"\$ENV{DESTDIR}${CMAKE_INSTALL_FULL_BINDIR}/ani-desk\" SYMBOLIC)")
+    install(PROGRAMS src/backend/menu-capture.sh DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ani-desk)
+    install(FILES data/Ani-Desk.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+endif()

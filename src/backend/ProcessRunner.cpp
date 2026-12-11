@@ -2,12 +2,15 @@
 
 #include <QRegularExpression>
 
-#include <cerrno>
 #include <cstdlib>
+
+#ifndef Q_OS_WIN
+#include <cerrno>
 #include <cstring>
 #include <csignal>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 namespace
 {
@@ -20,10 +23,12 @@ QString stripAnsi(QString text)
     return text;
 }
 
+#ifndef Q_OS_WIN
 QString describeErrno()
 {
     return QString::fromLocal8Bit(std::strerror(errno));
 }
+#endif
 }
 
 ProcessRunner::ProcessRunner(QObject *parent)
@@ -46,7 +51,7 @@ ProcessRunner::~ProcessRunner()
     closeTerminal();
 }
 
-void ProcessRunner::start(const QString &program, const QStringList &arguments, const QProcessEnvironment &environment, int timeoutMilliseconds)
+void ProcessRunner::start(const QString &program, const QStringList &arguments, const QProcessEnvironment &environment, int timeoutMilliseconds, const QString &workingDirectory)
 {
     if (isRunning()) {
         cancel();
@@ -56,45 +61,22 @@ void ProcessRunner::start(const QString &program, const QStringList &arguments, 
     m_cancelled = false;
     m_finishedDelivered = false;
 
-    const int masterDescriptor = posix_openpt(O_RDWR | O_NOCTTY);
-    if (masterDescriptor < 0) {
-        handleStartFailure(QStringLiteral("Could not open pseudo terminal: %1").arg(describeErrno()));
+    if (!attachTerminal()) {
         return;
     }
-    if (grantpt(masterDescriptor) != 0 || unlockpt(masterDescriptor) != 0) {
-        const QString errorText = QStringLiteral("Could not prepare pseudo terminal: %1").arg(describeErrno());
-        ::close(masterDescriptor);
-        handleStartFailure(errorText);
-        return;
-    }
-    const char *slaveName = ptsname(masterDescriptor);
-    if (!slaveName) {
-        ::close(masterDescriptor);
-        handleStartFailure(QStringLiteral("Could not resolve pseudo terminal slave"));
-        return;
-    }
-    const QByteArray slavePath(slaveName);
-    ::fcntl(masterDescriptor, F_SETFD, FD_CLOEXEC);
-    m_masterDescriptor = masterDescriptor;
 
     m_process.setProcessEnvironment(environment);
     m_process.setProcessChannelMode(QProcess::SeparateChannels);
-    m_process.setChildProcessModifier([slavePath]() {
-        ::setsid();
-        const int slaveDescriptor = ::open(slavePath.constData(), O_RDWR | O_NOCTTY);
-        if (slaveDescriptor < 0) {
-            _exit(127);
-        }
-        ::dup2(slaveDescriptor, STDIN_FILENO);
-        if (slaveDescriptor != STDIN_FILENO) {
-            ::close(slaveDescriptor);
-        }
-    });
-
+    if (!workingDirectory.isEmpty()) {
+        m_process.setWorkingDirectory(workingDirectory);
+    }
     if (timeoutMilliseconds > 0) {
         m_timeoutTimer.start(timeoutMilliseconds);
     }
     m_process.start(program, arguments);
+#ifdef Q_OS_WIN
+    m_process.closeWriteChannel();
+#endif
 }
 
 void ProcessRunner::cancel()
@@ -152,20 +134,70 @@ void ProcessRunner::expireTimeout()
     killProcessGroup();
 }
 
+bool ProcessRunner::attachTerminal()
+{
+#ifdef Q_OS_WIN
+    return true;
+#else
+    const int masterDescriptor = posix_openpt(O_RDWR | O_NOCTTY);
+    if (masterDescriptor < 0) {
+        handleStartFailure(QStringLiteral("Could not open pseudo terminal: %1").arg(describeErrno()));
+        return false;
+    }
+    if (grantpt(masterDescriptor) != 0 || unlockpt(masterDescriptor) != 0) {
+        const QString errorText = QStringLiteral("Could not prepare pseudo terminal: %1").arg(describeErrno());
+        ::close(masterDescriptor);
+        handleStartFailure(errorText);
+        return false;
+    }
+    const char *slaveName = ptsname(masterDescriptor);
+    if (!slaveName) {
+        ::close(masterDescriptor);
+        handleStartFailure(QStringLiteral("Could not resolve pseudo terminal slave"));
+        return false;
+    }
+    const QByteArray slavePath(slaveName);
+    ::fcntl(masterDescriptor, F_SETFD, FD_CLOEXEC);
+    m_masterDescriptor = masterDescriptor;
+
+    m_process.setChildProcessModifier([slavePath]() {
+        ::setsid();
+        const int slaveDescriptor = ::open(slavePath.constData(), O_RDWR | O_NOCTTY);
+        if (slaveDescriptor < 0) {
+            _exit(127);
+        }
+        ::dup2(slaveDescriptor, STDIN_FILENO);
+        if (slaveDescriptor != STDIN_FILENO) {
+            ::close(slaveDescriptor);
+        }
+    });
+    return true;
+#endif
+}
+
 void ProcessRunner::killProcessGroup()
 {
     const qint64 processId = m_process.processId();
     if (processId <= 0 || m_process.state() == QProcess::NotRunning) {
         return;
     }
+#ifdef Q_OS_WIN
+    constexpr int taskkillTimeoutMilliseconds = 2000;
+    QProcess taskkill;
+    taskkill.start(QStringLiteral("taskkill"), {QStringLiteral("/T"), QStringLiteral("/F"), QStringLiteral("/PID"), QString::number(processId)});
+    taskkill.waitForFinished(taskkillTimeoutMilliseconds);
+#else
     ::kill(-static_cast<pid_t>(processId), SIGKILL);
+#endif
     m_process.kill();
 }
 
 void ProcessRunner::closeTerminal()
 {
+#ifndef Q_OS_WIN
     if (m_masterDescriptor >= 0) {
         ::close(m_masterDescriptor);
         m_masterDescriptor = -1;
     }
+#endif
 }

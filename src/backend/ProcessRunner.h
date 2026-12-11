@@ -27,7 +27,7 @@ public:
     explicit ProcessRunner(QObject *parent = nullptr);
     ~ProcessRunner() override;
 
-    void start(const QString &program, const QStringList &arguments, const QProcessEnvironment &environment, int timeoutMilliseconds);
+    void start(const QString &program, const QStringList &arguments, const QProcessEnvironment &environment, int timeoutMilliseconds, const QString &workingDirectory = QString());
     void cancel();
     bool isRunning() const;
 
@@ -39,6 +39,7 @@ private:
     void handleFinished(int exitCode, QProcess::ExitStatus exitStatus);
     void handleStartFailure(const QString &errorText);
     void expireTimeout();
+    bool attachTerminal();
     void killProcessGroup();
     void closeTerminal();
 

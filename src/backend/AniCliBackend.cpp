@@ -1,11 +1,13 @@
 #include "backend/AniCliBackend.h"
 
 #include "backend/MpvIpcWatcher.h"
+#include "system/DependencyChecker.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLocalSocket>
 #include <QRegularExpression>
 #include <QStandardPaths>
 
@@ -143,18 +145,28 @@ QString sanitizedQuery(const QString &query)
 
 QString runtimeDirectoryPath()
 {
-    const QString directory = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ani-desk");
+#ifdef Q_OS_WIN
+    const QString location = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+#else
+    const QString location = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+#endif
+    const QString directory = location + QStringLiteral("/ani-desk");
     QDir().mkpath(directory);
     return directory;
 }
 
 QString historyDirectoryPath()
 {
+#ifdef Q_OS_WIN
+    return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/ani-cli");
+#else
     const QString stateHome = qEnvironmentVariable("XDG_STATE_HOME");
     const QString base = stateHome.isEmpty() ? QDir::homePath() + QStringLiteral("/.local/state") : stateHome;
     return base + QStringLiteral("/ani-desk/ani-cli");
+#endif
 }
 
+#ifndef Q_OS_WIN
 QString menuCaptureScriptPath()
 {
     const QString applicationDirectory = QCoreApplication::applicationDirPath();
@@ -163,6 +175,83 @@ QString menuCaptureScriptPath()
         return QDir::cleanPath(installedPath);
     }
     return applicationDirectory + QStringLiteral("/menu-capture.sh");
+}
+#endif
+
+QString makePlayerEndpoint(qint64 processId, [[maybe_unused]] quint64 sequence)
+{
+#ifdef Q_OS_WIN
+    return QStringLiteral("ani-desk-mpv-%1-%2").arg(processId).arg(sequence);
+#else
+    return runtimeDirectoryPath() + QStringLiteral("/mpv-%1.sock").arg(processId);
+#endif
+}
+
+QString playerIpcFlagValue(const QString &endpoint)
+{
+#ifdef Q_OS_WIN
+    return QStringLiteral("\\\\.\\pipe\\") + endpoint;
+#else
+    return endpoint;
+#endif
+}
+
+bool playerEndpointReady(const QString &endpoint)
+{
+#ifdef Q_OS_WIN
+    constexpr int pipeProbeTimeoutMilliseconds = 20;
+    QLocalSocket probe;
+    probe.connectToServer(endpoint);
+    const bool connected = probe.waitForConnected(pipeProbeTimeoutMilliseconds);
+    probe.disconnectFromServer();
+    return connected;
+#else
+    return QFile::exists(endpoint);
+#endif
+}
+
+void removePlayerEndpoint([[maybe_unused]] const QString &endpoint)
+{
+#ifndef Q_OS_WIN
+    QFile::remove(endpoint);
+#endif
+}
+
+void insertMenuCapture(QProcessEnvironment &environment)
+{
+#ifdef Q_OS_WIN
+    environment.insert(QStringLiteral("ANI_CLI_MENU"), QDir::fromNativeSeparators(DependencyChecker::findBash()));
+    environment.insert(QStringLiteral("ANI_CLI_MENU_FLAGS"), QStringLiteral("menu-capture.sh"));
+#else
+    environment.insert(QStringLiteral("ANI_CLI_MENU"), menuCaptureScriptPath());
+#endif
+}
+
+QString aniCliProgram()
+{
+#ifdef Q_OS_WIN
+    return DependencyChecker::findBash();
+#else
+    return QStandardPaths::findExecutable(aniCliName);
+#endif
+}
+
+QStringList aniCliArguments(const QStringList &arguments)
+{
+#ifdef Q_OS_WIN
+    return QStringList{DependencyChecker::findAniCliScript()} + arguments;
+#else
+    return arguments;
+#endif
+}
+
+QString aniCliWorkingDirectory()
+{
+#ifdef Q_OS_WIN
+    return QCoreApplication::applicationDirPath();
+#else
+    return QString();
+#endif
 }
 }
 
@@ -223,10 +312,10 @@ void AniCliBackend::playEpisode(const QString &rawQuery, int index, const QStrin
         return;
     }
 
-    m_socketPath = runtimeDirectoryPath() + QStringLiteral("/mpv-%1.sock").arg(QCoreApplication::applicationPid());
-    QFile::remove(m_socketPath);
+    m_socketPath = makePlayerEndpoint(QCoreApplication::applicationPid(), m_captureSequence++);
+    removePlayerEndpoint(m_socketPath);
 
-    QString playerFlags = QStringLiteral("--input-ipc-server=%1").arg(m_socketPath);
+    QString playerFlags = QStringLiteral("--input-ipc-server=%1").arg(playerIpcFlagValue(m_socketPath));
     if (options.startSeconds > 0.0) {
         playerFlags += QStringLiteral(" --start=%1").arg(options.startSeconds, 0, 'f', 1);
     }
@@ -272,7 +361,13 @@ void AniCliBackend::cancel()
 
 bool AniCliBackend::requireBinary()
 {
-    if (!QStandardPaths::findExecutable(aniCliName).isEmpty()) {
+#ifdef Q_OS_WIN
+    if (DependencyChecker::findBash().isEmpty()) {
+        emit failed(makeError(QStringLiteral("missingBinary"), QStringLiteral("Bash not found"), QStringLiteral("Install Git for Windows (winget install Git.Git), then reopen Ani-Desk.")));
+        return false;
+    }
+#endif
+    if (!DependencyChecker::findAniCliScript().isEmpty()) {
         return true;
     }
     emit failed(makeError(QStringLiteral("missingBinary"), QStringLiteral("ani-cli not found"), QStringLiteral("Install ani-cli, then reopen Ani-Desk.")));
@@ -296,7 +391,7 @@ QString AniCliBackend::nextCapturePath()
 QProcessEnvironment AniCliBackend::buildEnvironment(const AniCliOptions &options, const QString &capturePath, const QString &playerFlags) const
 {
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    environment.insert(QStringLiteral("ANI_CLI_MENU"), menuCaptureScriptPath());
+    insertMenuCapture(environment);
     environment.insert(QStringLiteral("ANI_CLI_HIST_DIR"), historyDirectoryPath());
     environment.insert(QStringLiteral("ANI_DESK_CAPTURE"), capturePath);
     environment.insert(QStringLiteral("TERM"), QStringLiteral("dumb"));
@@ -322,7 +417,7 @@ void AniCliBackend::launch(const QStringList &arguments, const QString &captureP
         }
         QFile::remove(capturePath);
     });
-    runner->start(QStandardPaths::findExecutable(aniCliName), arguments, environment, timeoutMilliseconds);
+    runner->start(aniCliProgram(), aniCliArguments(arguments), environment, timeoutMilliseconds, aniCliWorkingDirectory());
 }
 
 void AniCliBackend::handleSearchOutcome(const ProcessRunner::Outcome &outcome, const QString &capturePath, const QString &query)
@@ -381,10 +476,11 @@ void AniCliBackend::handlePlaybackOutcome(const ProcessRunner::Outcome &outcome)
 
 void AniCliBackend::pollPlayerSocket()
 {
-    if (QFile::exists(m_socketPath)) {
+    if (playerEndpointReady(m_socketPath)) {
         m_socketPollTimer.stop();
         m_playerReady = true;
         m_watcher = new MpvIpcWatcher(this);
+        connect(m_watcher, &MpvIpcWatcher::playbackStateChanged, this, &AniCliBackend::playbackStateChanged);
         m_watcher->connectToSocket(m_socketPath);
         emit playbackStarted();
         return;
@@ -403,7 +499,7 @@ void AniCliBackend::releasePlaybackSession()
         m_watcher = nullptr;
     }
     if (!m_socketPath.isEmpty()) {
-        QFile::remove(m_socketPath);
+        removePlayerEndpoint(m_socketPath);
         m_socketPath.clear();
     }
     m_playerReady = false;

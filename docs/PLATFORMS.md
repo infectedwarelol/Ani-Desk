@@ -14,3 +14,4 @@ A platform is stable only after a full search → browse → play run on that di
 | SteamOS | untested | | |
 | openSUSE Tumbleweed | untested | | |
 | openSUSE Leap | untested | | |
+| Windows 10/11 (x64) | untested, CI-built | | Built by `.github/workflows/build.yml` only. Needs Git for Windows, ani-cli and mpv on PATH. Launch, search and playback not yet verified. |

@@ -68,9 +68,33 @@ Logo: text wordmark rendered by QML `Text`; desktop icon uses the theme icon `vi
 | ani-cli history (`ANI_CLI_HIST_DIR`) | `$XDG_STATE_HOME/ani-desk/ani-cli/` |
 | image cache | `$XDG_CACHE_HOME/ani-desk/images/<sha256(url)>.<ext>`, https only, trimmed to 384 MiB when over 512 MiB at startup |
 | backend logs (raw stderr) | `$XDG_STATE_HOME/ani-desk/logs/` |
-| mpv IPC socket | `$XDG_RUNTIME_DIR/ani-desk/mpv.sock` |
+| mpv IPC socket | `$XDG_RUNTIME_DIR/ani-desk/mpv-<pid>.sock` (Windows: named pipe `\\.\pipe\ani-desk-mpv-<pid>-<seq>`) |
 
 JSON files written atomically (temp file + `os.replace`). Flatpak maps XDG vars into `~/.var/app/<id>/`.
+
+## Windows
+
+Status: built by CI only (`.github/workflows/build.yml`, `windows-latest`, Qt 6.8 MSVC 2022 x64). Not run on a real Windows machine yet. See `docs/PLATFORMS.md`.
+
+### Runtime requirements
+
+- Git for Windows (`winget install Git.Git`). Provides `bash.exe`, `grep`, `sed`, `tput` used by ani-cli.
+- ani-cli script. Either on `PATH` as an extensionless `ani-cli` file, or scoop: `scoop bucket add extras`, `scoop install ani-cli` (`%USERPROFILE%\scoop\shims\ani-cli` or `apps\ani-cli\current\ani-cli`).
+- mpv on `PATH` (`scoop install mpv`). ani-cli starts `mpv.exe`.
+- curl.exe (ships with Windows 10 1803+).
+- Optional: yt-dlp, ffmpeg.
+
+### Launch decisions
+
+- Bash lookup (`DependencyChecker::findBash`): first `bash.exe` on `PATH` excluding `%SystemRoot%\System32` (that is WSL), then `%ProgramFiles%\Git\bin\bash.exe`, `%ProgramFiles(x86)%\Git\bin\bash.exe`, then `bin\bash.exe` next to the `git.exe` found on `PATH` (`...\Git\cmd\git.exe` → `...\Git\bin\bash.exe`).
+- ani-cli runs as `bash.exe <ani-cli> <args>`. Qt paths already use `/`, which Git Bash accepts as-is.
+- No pty on Windows. The only terminal test in ani-cli is `[ ! -t 0 ]` (`ani-cli:510`), which just forces `dmenu`/`rofi` when they exist. Neither is normally installed on Windows, so the test has no effect. ProcessRunner closes stdin right after start (`closeWriteChannel`), so ani-cli sees EOF instead of a hanging pipe.
+- Process kill: `taskkill /T /F /PID <pid>` (kills the bash → mpv tree), then `QProcess::kill()`. POSIX keeps `kill(-pid, SIGKILL)` on the pty session.
+- Menu capture: `ANI_CLI_MENU` = `bash.exe`, `ANI_CLI_MENU_FLAGS` = `menu-capture.sh`. ani-cli then runs `bash menu-capture.sh "<prompt>"` (`menu()` `*)` branch, `ani-cli:14`). The ani-cli process runs with the app directory as working directory, so the flag is a relative name with no spaces. `$3` is word-split and the install path may contain spaces. The script is copied with LF line endings at configure time, because a CRLF checkout breaks bash.
+- mpv IPC: `--input-ipc-server=\\.\pipe\ani-desk-mpv-<pid>-<seq>`. Bash does not re-parse backslashes in an unquoted `$ANI_CLI_PLAYER_FLAGS` expansion, so the name arrives intact. `QLocalSocket` takes the bare name `ani-desk-mpv-<pid>-<seq>`. The pipe does not exist as a file, so readiness is a short `QLocalSocket` connect probe (20 ms) instead of `QFile::exists`. The full form is the one the mpv manual shows for Windows (`--input-ipc-server=\\.\pipe\mpvsocket`).
+- History: `ANI_CLI_HIST_DIR` = `%LOCALAPPDATA%\ani-desk\ani-cli`. Runtime captures go to the temp dir. Settings and data use QStandardPaths (`%APPDATA%`, `%LOCALAPPDATA%`).
+- Gamepad input is a no-op on Windows (Linux `/dev/input/js*` only). Keyboard and mouse work.
+- Deploy: `qt_generate_deploy_qml_app_script` runs `windeployqt` at `cmake --install` time, so the staged folder has Qt DLLs and QML.
 
 ## ani-cli wrapper layer
 
@@ -186,7 +210,7 @@ Prompts at `:662` (`Select anime: `), `:668` and `:687` (`Select episode: `).
 
 `ani-cli:518-521`: if stdin is not a terminal (`! -t 0`), `menu_program` is forced to `dmenu` if installed, then to `rofi` if installed. This overrides `ANI_CLI_MENU`. A GUI subprocess with a pipe or `/dev/null` stdin therefore ignores the capture script whenever rofi or dmenu exists.
 
-Fix: spawn ani-cli with stdin on a pty slave (`os.openpty()`). Verified statically. Runtime behavior [unverified].
+Fix: spawn ani-cli with stdin on a pty slave (`os.openpty()`). Verified statically. Runtime behavior [unverified]. Windows has no pty; see the Windows section.
 
 The capture approach also needs `ANI_CLI_MENU` to pass `dep_ch` at `:608` (`command -v` on an absolute path). Works if the script is executable.
 

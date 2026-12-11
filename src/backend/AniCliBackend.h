@@ -59,6 +59,7 @@ signals:
     void playbackStarted();
     void playbackEnded(double positionSeconds, double durationSeconds);
     void subtitleDelayChanged(double subtitleDelaySeconds);
+    void playbackStateChanged(double positionSeconds, double durationSeconds, bool paused);
     void failed(const AniCliError &error);
 
 private:
