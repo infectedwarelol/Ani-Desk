@@ -541,11 +541,13 @@ Upstream install methods (from README) for reference: apt, dnf COPR, AUR, Gentoo
 
 ## Packaging
 
-- **AUR (Arch/CachyOS)**: PKGBUILD installs `/usr/bin/Ani-Desk`. Depends on `python`, `pyside6`. Optdepends: `ani-cli`, `mpv`, `fzf`, `curl`, `yt-dlp`, `ffmpeg`.
-- **.deb (Debian/Ubuntu/Mint/Pop)**: `dpkg-deb --build`. Installs `/usr/bin/Ani-Desk`, `.desktop` in `/usr/share/applications/`. Depends: `python3`, `python3-pyside6` (or pip fallback `[unverified]`). Recommends: `ani-cli, mpv, fzf, curl, yt-dlp, ffmpeg`.
-- **.rpm (Fedora, openSUSE)**: spec file. Installs `/usr/bin/Ani-Desk`. Requires `python3`, `python3-pyside6`. Recommends `ani-cli, mpv, fzf, curl, yt-dlp, ffmpeg`. Use COPR for Fedora and OBS for openSUSE `[unverified]` path.
-- **AppImage (all)**: installer copies to `~/.local/bin/Ani-Desk` and `.desktop` to `~/.local/share/applications/`. Use `appimagetool` `[unverified]`. Bundle Qt 6 libs + QML modules via linuxdeploy-plugin-qt [unverified]. Dependencies still on host PATH.
-- **Flatpak**: app id `io.github.infectedwarelol.AniDesk`. Flatpak export: `/var/lib/flatpak/exports/bin` or `~/.local/share/flatpak/exports/bin`, named after app id, not `Ani-Desk`. Ship `~/.local/bin/Ani-Desk` wrapper:
+Every format installs the command twice: `Ani-Desk` and a lowercase `ani-desk` symlink (or wrapper) next to it.
+
+- **AUR (Arch/CachyOS)**: PKGBUILD runs `cmake --install`, giving `/usr/bin/Ani-Desk` and symlink `/usr/bin/ani-desk`. Depends `qt6-base qt6-declarative curl mpv grep sed`. Optdepends: `ani-cli` (AUR), `yt-dlp`, `ffmpeg`, `fzf`, `ani-skip-git`.
+- **.deb (Debian/Ubuntu/Mint/Pop)**: `dpkg-deb --build`. `packaging/debian/build-deb.sh` stages `cmake --install`: `/usr/bin/Ani-Desk`, symlink `/usr/bin/ani-desk`, `.desktop` in `/usr/share/applications/`. Depends: Qt 6 runtime + `qml6-module-*` packages, `mpv`, `curl`. Recommends: `ani-cli, mpv, fzf, curl, yt-dlp, ffmpeg`.
+- **.rpm (Fedora, openSUSE)**: spec file. Installs `/usr/bin/Ani-Desk` + `/usr/bin/ani-desk` symlink via `cmake --install`. Requires Qt 6 QML runtime packages `[unverified names]`. Recommends `ani-cli, mpv, fzf, curl, yt-dlp, ffmpeg`. Use COPR for Fedora and OBS for openSUSE `[unverified]` path.
+- **AppImage (all)**: installer copies to `~/.local/bin/Ani-Desk`, symlinks `~/.local/bin/ani-desk`, and copies `.desktop` to `~/.local/share/applications/`. Use `appimagetool` `[unverified]`. Bundle Qt 6 libs + QML modules via linuxdeploy-plugin-qt [unverified]. Dependencies still on host PATH.
+- **Flatpak**: app id `io.github.infectedwarelol.AniDesk`. Flatpak export: `/var/lib/flatpak/exports/bin` or `~/.local/share/flatpak/exports/bin`, named after app id, not `Ani-Desk`. Ship `~/.local/bin/Ani-Desk` wrapper (plus `~/.local/bin/ani-desk` symlink to it):
 
   ```
   #!/bin/sh
