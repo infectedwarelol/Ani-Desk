@@ -6,7 +6,7 @@ ApplicationWindow {
     id: window
 
     width: 1280
-    height: 800
+    height: 800 + Theme.space4
     minimumWidth: 960
     minimumHeight: 600
     visible: true
@@ -599,6 +599,25 @@ ApplicationWindow {
 
                     FocusFrame {
                         active: subtitleDelayBox.activeFocus
+                    }
+                }
+
+                Text {
+                    width: 160
+                    text: "Discord status"
+                    color: Theme.primaryText
+                    font.pixelSize: Theme.fontBody
+                }
+
+                Switch {
+                    id: discordSwitch
+
+                    checked: library.discordPresence
+                    activeFocusOnTab: true
+                    onToggled: library.discordPresence = checked
+
+                    FocusFrame {
+                        active: discordSwitch.activeFocus
                     }
                 }
             }
