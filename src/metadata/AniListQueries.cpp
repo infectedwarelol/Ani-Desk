@@ -72,6 +72,12 @@ QString pageQuery(const QString &mediaArguments)
         .arg(QString::number(PageSize), mediaArguments, mediaFields);
 }
 
+QString suggestionSearch()
+{
+    return QStringLiteral("query ($search: String) { Page(perPage: %1) { media(search: $search, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { %2 } } }")
+        .arg(QString::number(PageSize), mediaFields);
+}
+
 QString streamingEpisodesQuery()
 {
     return QStringLiteral("query($id:Int){ Media(id:$id){ streamingEpisodes { title thumbnail } } }");

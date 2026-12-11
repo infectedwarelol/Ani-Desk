@@ -91,6 +91,9 @@ All runs: env `ANI_CLI_MENU=<menu-capture.sh>`, `ANI_CLI_HIST_DIR=$XDG_STATE_HOM
 AniList queries (perPage 20, type ANIME, isAdult false): popularSeason `sort: POPULARITY_DESC, season, seasonYear` (current); airingNow `status: RELEASING, sort: POPULARITY_DESC`; topRated `sort: SCORE_DESC`; upcoming `season, seasonYear` of next season, `sort: POPULARITY_DESC`; genre rows `genre: "<name>", sort: POPULARITY_DESC`.
 Show maps also carry `genres` (string list) and `format` string.
 
+### Live search suggestions
+- `Q_INVOKABLE void suggest(QString text)` → `signal suggestionsReady(QString text, QVariantList shows)`. AniList `Page(perPage: 20) { media(search, type: ANIME, isAdult: false, sort: SEARCH_MATCH) }`; only the latest text is answered. Empty text answers with the trending row. Shows carry `index` 0, so opening one resolves the ani-cli source through `openShow`. QML debounces typing by 300 ms.
+
 ### Episode metadata
 - `signal episodeDetailsLoaded(QString title, QVariantList details)`: one entry per ani-cli episode, in ani-cli order: `{ episode, number (real), title, thumbnailUrl }`. Emitted after `episodesLoaded`, once AniList `Media(id) { streamingEpisodes { title thumbnail } }` answers (or with empty title/thumbnail on failure). Matching: parse “Episode N” from the AniList title (`/Episode\s+(\d+(\.\d+)?)/i`), else use list position + 1; the text after “ - ” is the episode title.
 - The ani-cli episode list decides what is playable; AniList only decorates.

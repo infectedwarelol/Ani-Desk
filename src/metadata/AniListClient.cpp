@@ -58,6 +58,14 @@ void AniListClient::fetchPage(const QString &key, const QString &mediaArguments)
     });
 }
 
+void AniListClient::fetchSuggestions(const QString &text)
+{
+    const QJsonObject variables{{QStringLiteral("search"), text}};
+    sendGraphQl(AniListQueries::suggestionSearch(), variables, [this, text](const QJsonObject &data, bool succeeded) {
+        emit suggestionsFetched(text, succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
+    });
+}
+
 void AniListClient::fetchStreamingEpisodes(int anilistId)
 {
     const QJsonObject variables{{QStringLiteral("id"), anilistId}};
