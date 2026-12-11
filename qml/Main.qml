@@ -16,6 +16,12 @@ ApplicationWindow {
 
     readonly property int resizeBorder: Theme.space1
 
+    header: WindowControls {
+        id: windowControls
+
+        targetWindow: window
+    }
+
     palette.window: Theme.background
     palette.windowText: Theme.primaryText
     palette.base: Theme.surface
@@ -162,40 +168,6 @@ ApplicationWindow {
         }
     }
 
-    Item {
-        id: windowDragArea
-
-        z: 19
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: Theme.navHeight
-
-        DragHandler {
-            target: null
-            onActiveChanged: {
-                if (active) {
-                    window.startSystemMove()
-                }
-            }
-        }
-
-        TapHandler {
-            onDoubleTapped: windowControls.toggleMaximized()
-        }
-    }
-
-    WindowControls {
-        id: windowControls
-
-        z: 30
-        targetWindow: window
-        anchors.right: parent.right
-        anchors.rightMargin: Theme.space2
-        anchors.top: parent.top
-        anchors.topMargin: (Theme.navHeight - Theme.controlHeight) / 2
-    }
-
     Shortcut {
         sequence: "F11"
         onActivated: windowControls.toggleFullScreen()
@@ -226,6 +198,7 @@ ApplicationWindow {
             readonly property bool verticalOnly: !onLeft && !onRight
             readonly property int cornerSize: window.resizeBorder * 2
 
+            parent: window.Overlay.overlay
             z: 40
             visible: window.visibility === Window.Windowed
             x: onRight ? window.width - width : 0

@@ -2,13 +2,14 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
 
-Row {
-    id: controls
+Rectangle {
+    id: titleBar
 
     required property Window targetWindow
 
     readonly property bool fullScreen: targetWindow.visibility === Window.FullScreen
     readonly property bool maximized: targetWindow.visibility === Window.Maximized
+    readonly property int buttonWidth: 46
 
     function toggleFullScreen() {
         if (fullScreen) {
@@ -26,59 +27,85 @@ Row {
         }
     }
 
-    spacing: Theme.space1
+    implicitHeight: Theme.space4
+    color: "#000000"
+    visible: !fullScreen
 
-    Repeater {
-        model: [
-            { label: "–", name: "Minimize" },
-            { label: controls.fullScreen ? "⤡" : "⤢", name: controls.fullScreen ? "Exit full screen" : "Full screen" },
-            { label: "✕", name: "Close" }
-        ]
+    DragHandler {
+        target: null
+        onActiveChanged: {
+            if (active) {
+                titleBar.targetWindow.startSystemMove()
+            }
+        }
+    }
 
-        delegate: Button {
-            id: controlButton
+    TapHandler {
+        onDoubleTapped: titleBar.toggleMaximized()
+    }
 
-            required property var modelData
-            required property int index
+    Text {
+        anchors.centerIn: parent
+        text: titleBar.targetWindow.title
+        color: Theme.primaryText
+        font.pixelSize: Theme.fontCaption
+    }
 
-            width: Theme.controlHeight
-            height: Theme.controlHeight
-            flat: true
-            text: modelData.label
-            font.pixelSize: Theme.fontBody
-            activeFocusOnTab: true
-            Accessible.name: modelData.name
-            ToolTip.visible: hovered
-            ToolTip.delay: 600
-            ToolTip.text: modelData.name
-            Keys.onReturnPressed: controlButton.clicked()
-            onClicked: {
-                if (index === 0) {
-                    controls.targetWindow.showMinimized()
-                } else if (index === 1) {
-                    controls.toggleFullScreen()
-                } else {
-                    controls.targetWindow.close()
+    Row {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+
+        Repeater {
+            model: [
+                { glyph: "—", name: "Minimize" },
+                { glyph: titleBar.maximized ? "❐" : "☐", name: titleBar.maximized ? "Restore" : "Maximize" },
+                { glyph: "✕", name: "Close" }
+            ]
+
+            delegate: Button {
+                id: controlButton
+
+                required property var modelData
+                required property int index
+
+                width: titleBar.buttonWidth
+                height: titleBar.height
+                text: modelData.glyph
+                font.pixelSize: Theme.fontCaption
+                activeFocusOnTab: true
+                Accessible.name: modelData.name
+                ToolTip.visible: hovered
+                ToolTip.delay: 600
+                ToolTip.text: modelData.name
+                Keys.onReturnPressed: controlButton.clicked()
+                onClicked: {
+                    if (index === 0) {
+                        titleBar.targetWindow.showMinimized()
+                    } else if (index === 1) {
+                        titleBar.toggleMaximized()
+                    } else {
+                        titleBar.targetWindow.close()
+                    }
                 }
-            }
 
-            background: Rectangle {
-                radius: Theme.radius
-                color: controlButton.hovered
-                    ? (controlButton.index === 2 ? Theme.danger : Theme.surfaceRaised)
-                    : Theme.scrim
-            }
+                background: Rectangle {
+                    color: controlButton.down || controlButton.hovered
+                        ? (controlButton.index === 2 ? Theme.danger : Theme.surfaceRaised)
+                        : "transparent"
+                }
 
-            contentItem: Text {
-                text: controlButton.text
-                color: Theme.primaryText
-                font: controlButton.font
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
+                contentItem: Text {
+                    text: controlButton.text
+                    color: Theme.primaryText
+                    font: controlButton.font
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
 
-            FocusFrame {
-                active: controlButton.activeFocus
+                FocusFrame {
+                    active: controlButton.activeFocus
+                }
             }
         }
     }
