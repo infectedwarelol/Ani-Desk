@@ -15,6 +15,8 @@ public:
     void connectToSocket(const QString &socketPath);
     double positionSeconds() const;
     double durationSeconds() const;
+    bool hasSubtitleDelay() const;
+    double subtitleDelaySeconds() const;
 
 private:
     void handleReadyRead();
@@ -24,4 +26,6 @@ private:
     QByteArray m_buffer;
     double m_positionSeconds = 0.0;
     double m_durationSeconds = 0.0;
+    double m_subtitleDelaySeconds = 0.0;
+    bool m_hasSubtitleDelay = false;
 };

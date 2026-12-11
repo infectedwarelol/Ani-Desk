@@ -91,7 +91,7 @@ The mouse and scroll wheel work everywhere. Hover a row to get the arrows that s
 - **Search.** Shows trending titles when the field is empty, then AniList matches as you type. Press Enter to see every source ani-cli finds.
 - **Details.** A big backdrop, the poster, score, year, episode count and synopsis, a Back button, Play or Resume, sub or dub, and quality.
 - **Episodes.** Every episode as a card with its thumbnail and title when AniList has them, and a plain numbered card when it doesn't.
-- **Playback.** Plays in mpv through ani-cli. Ani-Desk follows the position and picks up where you stopped next time.
+- **Playback.** Plays in mpv through ani-cli. Ani-Desk follows the position and picks up where you stopped next time. If a source's subtitles are early or late, set **Subtitle timing** in Settings, or press `z` and `x` in mpv. Ani-Desk keeps that offset for the next episodes.
 - **My list.** Your saved shows, and Continue watching with a progress bar on each poster.
 - **Errors.** When ani-cli fails, you get a readable message and a button that shows its full log. Nothing waits forever: every call has a timeout.
 

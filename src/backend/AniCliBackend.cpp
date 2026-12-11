@@ -230,6 +230,9 @@ void AniCliBackend::playEpisode(const QString &rawQuery, int index, const QStrin
     if (options.startSeconds > 0.0) {
         playerFlags += QStringLiteral(" --start=%1").arg(options.startSeconds, 0, 'f', 1);
     }
+    if (options.subtitleDelaySeconds != 0.0) {
+        playerFlags += QStringLiteral(" --sub-delay=%1").arg(options.subtitleDelaySeconds, 0, 'f', 2);
+    }
 
     QStringList arguments{
         QStringLiteral("-S"),
@@ -357,7 +360,12 @@ void AniCliBackend::handlePlaybackOutcome(const ProcessRunner::Outcome &outcome)
     const bool wasReady = m_playerReady;
     const double positionSeconds = m_watcher ? m_watcher->positionSeconds() : 0.0;
     const double durationSeconds = m_watcher ? m_watcher->durationSeconds() : 0.0;
+    const bool subtitleDelayReported = m_watcher && m_watcher->hasSubtitleDelay();
+    const double subtitleDelaySeconds = subtitleDelayReported ? m_watcher->subtitleDelaySeconds() : 0.0;
     releasePlaybackSession();
+    if (subtitleDelayReported) {
+        emit subtitleDelayChanged(subtitleDelaySeconds);
+    }
 
     if (!wasReady) {
         emit failed(classifyFailure(outcome));

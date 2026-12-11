@@ -32,6 +32,7 @@ LibraryController::LibraryController(QObject *parent)
     const LibrarySettings settings = LibraryStore::settings();
     m_mode = settings.mode;
     m_quality = settings.quality;
+    m_subtitleDelay = settings.subtitleDelaySeconds;
     m_skipIntro = settings.skipIntro;
     m_continueWatching = LibraryStore::continueWatching();
     m_favorites = LibraryStore::favorites();
@@ -42,6 +43,7 @@ LibraryController::LibraryController(QObject *parent)
     connect(&m_backend, &AniCliBackend::episodesCompleted, this, &LibraryController::handleEpisodesCompleted);
     connect(&m_backend, &AniCliBackend::playbackStarted, this, &LibraryController::handlePlaybackStarted);
     connect(&m_backend, &AniCliBackend::playbackEnded, this, &LibraryController::handlePlaybackEnded);
+    connect(&m_backend, &AniCliBackend::subtitleDelayChanged, this, &LibraryController::setSubtitleDelay);
     connect(&m_backend, &AniCliBackend::failed, this, &LibraryController::handleBackendFailure);
 
     connect(&m_episodeMetadata, &EpisodeMetadata::detailsLoaded, this, &LibraryController::episodeDetailsLoaded);
@@ -140,6 +142,22 @@ void LibraryController::setQuality(const QString &quality)
         return;
     }
     m_quality = quality;
+    saveSettings();
+    emit settingsChanged();
+}
+
+double LibraryController::subtitleDelay() const
+{
+    return m_subtitleDelay;
+}
+
+void LibraryController::setSubtitleDelay(double seconds)
+{
+    const double clamped = LibraryStore::clampSubtitleDelay(seconds);
+    if (qFuzzyCompare(1.0 + clamped, 1.0 + m_subtitleDelay)) {
+        return;
+    }
+    m_subtitleDelay = clamped;
     saveSettings();
     emit settingsChanged();
 }
@@ -303,6 +321,7 @@ AniCliOptions LibraryController::currentOptions() const
     options.mode = m_mode;
     options.quality = m_quality;
     options.skipIntro = m_skipIntro;
+    options.subtitleDelaySeconds = m_subtitleDelay;
     return options;
 }
 
@@ -317,6 +336,7 @@ void LibraryController::saveSettings()
     settings.mode = m_mode;
     settings.quality = m_quality;
     settings.skipIntro = m_skipIntro;
+    settings.subtitleDelaySeconds = m_subtitleDelay;
     LibraryStore::saveSettings(settings);
 }
 
