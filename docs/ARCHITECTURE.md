@@ -34,9 +34,15 @@ Rejected:
 ```
 Ani-Desk/
 ├── CMakeLists.txt
-├── src/            C++ (backend, AniList, image cache, mpv IPC, storage, deps, gamepad, main)
-│   └── menu-capture.sh   fake ANI_CLI_MENU that records ani-cli menu input
-├── qml/            UI (Main, Theme, HomePage, HeroBanner, PosterRow, PosterCard, SearchPage, DetailPage, EpisodeGrid, DependencyPage, ErrorPanel, FocusFrame)
+├── src/
+│   ├── main.cpp
+│   ├── backend/    ProcessRunner (pty + process group), AniCliBackend, MpvIpcWatcher, menu-capture.sh
+│   ├── metadata/   AniListClient, AniListQueries, ArtworkResolver, EpisodeMetadata
+│   ├── storage/    Storage (atomic JSON), LibraryStore
+│   ├── system/     DependencyChecker, OsRelease
+│   ├── input/      GamepadInput (linux/joystick.h)
+│   └── ui/         LibraryController, HomeCatalog, ImageCacheProvider
+├── qml/            UI (Main, Theme, HomePage, HeroBanner, PosterRow, PosterCard, SearchPage, MyListPage, DetailPage, EpisodeGrid, DependencyPage, ErrorPanel, FocusFrame)
 ├── data/Ani-Desk.desktop
 ├── packaging/arch/PKGBUILD
 ├── packaging/debian/build-deb.sh
@@ -60,7 +66,7 @@ Logo: text wordmark rendered by QML `Text`; desktop icon uses the theme icon `vi
 | settings.json | `$XDG_CONFIG_HOME/ani-desk/` (default `~/.config/ani-desk/`) |
 | favorites.json, watch_history.json, continue_watching.json, anilist_matches.json | `$XDG_DATA_HOME/ani-desk/` (default `~/.local/share/ani-desk/`) |
 | ani-cli history (`ANI_CLI_HIST_DIR`) | `$XDG_STATE_HOME/ani-desk/ani-cli/` |
-| image cache | `$XDG_CACHE_HOME/ani-desk/images/<sha256(url)>.<ext>` |
+| image cache | `$XDG_CACHE_HOME/ani-desk/images/<sha256(url)>.<ext>`, https only, trimmed to 384 MiB when over 512 MiB at startup |
 | backend logs (raw stderr) | `$XDG_STATE_HOME/ani-desk/logs/` |
 | mpv IPC socket | `$XDG_RUNTIME_DIR/ani-desk/mpv.sock` |
 

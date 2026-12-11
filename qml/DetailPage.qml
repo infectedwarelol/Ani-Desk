@@ -27,6 +27,10 @@ FocusScope {
     }
 
     Component.onCompleted: library.openShow(show)
+    Component.onDestruction: {
+        if (library.busy && !library.playing)
+            library.cancel()
+    }
 
     Connections {
         target: library

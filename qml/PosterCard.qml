@@ -16,9 +16,9 @@ FocusScope {
     width: implicitWidth
     height: implicitHeight
     activeFocusOnTab: true
-    scale: card.activeFocus || hover.hovered ? 1.08 : 1.0
+    scale: card.activeFocus || hover.hovered ? 1.05 : 1.0
     z: card.activeFocus || hover.hovered ? 2 : 0
-    transformOrigin: Item.Bottom
+    transformOrigin: Item.Center
 
     Behavior on scale {
         NumberAnimation {

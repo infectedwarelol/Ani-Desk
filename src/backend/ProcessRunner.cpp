@@ -5,6 +5,7 @@
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
+#include <csignal>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -40,11 +41,17 @@ ProcessRunner::ProcessRunner(QObject *parent)
 
 ProcessRunner::~ProcessRunner()
 {
+    killProcessGroup();
+    m_process.waitForFinished(1000);
     closeTerminal();
 }
 
 void ProcessRunner::start(const QString &program, const QStringList &arguments, const QProcessEnvironment &environment, int timeoutMilliseconds)
 {
+    if (isRunning()) {
+        cancel();
+        m_process.waitForFinished(1000);
+    }
     m_timedOut = false;
     m_cancelled = false;
     m_finishedDelivered = false;
@@ -73,6 +80,7 @@ void ProcessRunner::start(const QString &program, const QStringList &arguments, 
     m_process.setProcessEnvironment(environment);
     m_process.setProcessChannelMode(QProcess::SeparateChannels);
     m_process.setChildProcessModifier([slavePath]() {
+        ::setsid();
         const int slaveDescriptor = ::open(slavePath.constData(), O_RDWR | O_NOCTTY);
         if (slaveDescriptor < 0) {
             _exit(127);
@@ -96,7 +104,7 @@ void ProcessRunner::cancel()
         deliver(Outcome());
         return;
     }
-    m_process.kill();
+    killProcessGroup();
 }
 
 bool ProcessRunner::isRunning() const
@@ -141,6 +149,16 @@ void ProcessRunner::expireTimeout()
         return;
     }
     m_timedOut = true;
+    killProcessGroup();
+}
+
+void ProcessRunner::killProcessGroup()
+{
+    const qint64 processId = m_process.processId();
+    if (processId <= 0 || m_process.state() == QProcess::NotRunning) {
+        return;
+    }
+    ::kill(-static_cast<pid_t>(processId), SIGKILL);
     m_process.kill();
 }
 

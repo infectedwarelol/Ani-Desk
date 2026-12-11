@@ -58,6 +58,7 @@ public:
     Q_INVOKABLE double episodeProgress(const QString &title, const QString &episode) const;
     Q_INVOKABLE void refreshHome();
     Q_INVOKABLE void loadHomeRow(const QString &key);
+    Q_INVOKABLE QVariantMap homeRow(const QString &key) const;
 
 signals:
     void busyChanged();
@@ -67,6 +68,7 @@ signals:
     void favoritesChanged();
     void historyChanged();
     void homeRowsChanged();
+    void homeRowChanged(const QString &key);
     void settingsChanged();
     void playingChanged();
 
@@ -82,6 +84,7 @@ private:
     enum class Operation { Idle, Searching, Resolving, LoadingEpisodes, LoadingArtwork, Playing };
 
     void setBusy(bool busy, const QString &message = QString());
+    void abandonPendingOperation();
     void beginOperation(Operation operation, const QString &message);
     AniCliOptions currentOptions() const;
     double resumeSecondsFor(const QString &title, const QString &episode) const;

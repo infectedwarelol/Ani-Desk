@@ -63,9 +63,10 @@ private:
     using OutcomeHandler = std::function<void(const ProcessRunner::Outcome &)>;
 
     bool requireBinary();
+    bool requireQuery(const QString &query);
     QString nextCapturePath();
     QProcessEnvironment buildEnvironment(const AniCliOptions &options, const QString &capturePath, const QString &playerFlags) const;
-    void launch(const QStringList &arguments, const QProcessEnvironment &environment, int timeoutMilliseconds, OutcomeHandler handler);
+    void launch(const QStringList &arguments, const QString &capturePath, const QProcessEnvironment &environment, int timeoutMilliseconds, OutcomeHandler handler);
     void handleSearchOutcome(const ProcessRunner::Outcome &outcome, const QString &capturePath, const QString &query);
     void handleEpisodesOutcome(const ProcessRunner::Outcome &outcome, const QString &capturePath);
     void handlePlaybackOutcome(const ProcessRunner::Outcome &outcome);

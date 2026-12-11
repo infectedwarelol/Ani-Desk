@@ -89,7 +89,7 @@ InstallPlan buildInstallPlan(Family family, const QStringList &missing)
     case Family::Arch: {
         const QStringList packages = selectMissing(missing, {QStringLiteral("mpv"), QStringLiteral("fzf"), QStringLiteral("curl"), QStringLiteral("yt-dlp"), QStringLiteral("ffmpeg")});
         if (!packages.isEmpty()) {
-            plan.command = QStringLiteral("pacman -S --needed ") + packages.join(QLatin1Char(' '));
+            plan.command = QStringLiteral("pacman -S --needed --noconfirm ") + packages.join(QLatin1Char(' '));
         }
         QStringList aurPackages;
         if (missing.contains(QLatin1String("ani-cli"))) {

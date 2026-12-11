@@ -86,7 +86,8 @@ All runs: env `ANI_CLI_MENU=<menu-capture.sh>`, `ANI_CLI_HIST_DIR=$XDG_STATE_HOM
 `LibraryController`:
 - `Q_PROPERTY(QVariantList homeRows READ homeRows NOTIFY homeRowsChanged)`: ordered list of `{ key, title, kind, items, loading, loaded }`. `kind` is `"progress"` for continue watching, else `"poster"`. Keys in order: `continueWatching`, `favorites`, `trending`, `popularSeason`, `airingNow`, `topRated`, `upcoming`, `genre:Action`, `genre:Romance`, `genre:Comedy`, `genre:Fantasy`, `genre:Slice of Life`, `genre:Sci-Fi`, `history`. Local rows (continueWatching, favorites, history) are always `loaded: true`.
 - `Q_INVOKABLE void loadHomeRow(QString key)`: fetches an AniList row once (no-op when loaded or loading). QML calls it when a row delegate becomes visible (lazy load).
-- `trending` property stays (hero uses the first 5).
+- `Q_INVOKABLE QVariantMap homeRow(QString key)` and `signal homeRowChanged(QString key)`: a row delegate refreshes only its own row, so loading one row never resets the others (`homeRowsChanged` only adds/removes rows).
+- `trending` property stays (hero uses the first 5); `trendingChanged` fires only when the trending row changes.
 AniList queries (perPage 20, type ANIME, isAdult false): popularSeason `sort: POPULARITY_DESC, season, seasonYear` (current); airingNow `status: RELEASING, sort: POPULARITY_DESC`; topRated `sort: SCORE_DESC`; upcoming `season, seasonYear` of next season, `sort: POPULARITY_DESC`; genre rows `genre: "<name>", sort: POPULARITY_DESC`.
 Show maps also carry `genres` (string list) and `format` string.
 
