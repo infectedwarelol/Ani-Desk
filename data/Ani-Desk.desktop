@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Ani-Desk
+Exec=Ani-Desk
+Icon=video-display
+Categories=AudioVideo;Video;Player;
+Terminal=false
