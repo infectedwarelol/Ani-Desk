@@ -40,6 +40,7 @@ FocusScope {
     function enterGrid() {
         if (resultsGrid.count > 0) {
             gridActive = true
+            resultsGrid.forceActiveFocus()
         }
     }
 
