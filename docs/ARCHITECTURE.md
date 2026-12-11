@@ -11,75 +11,40 @@ Status: Phase 1 design. Verified against ani-cli `5.2.3`, upstream commit `bca76
 
 ## Stack
 
-Choice: Python 3.11+ with PySide6 (Qt 6, QML / Qt Quick). External mpv launched by ani-cli, observed over mpv JSON IPC.
+Choice: C++20 + Qt 6 (Qt Quick / QML UI, Qt Network, QProcess). Single native binary `Ani-Desk`. External mpv launched by ani-cli, observed over mpv JSON IPC. Changed from the Python/PySide6 draft on 2026-12-11 at the user's request for a fast compiled language. C++ ↔ QML interface: `docs/CONTRACT.md`.
 
 | Concern | Why this stack |
 |---|---|
-| Distro coverage | Python 3 + PySide6 packaged on Arch (`pyside6`), Fedora (`python3-pyside6`), openSUSE (`python3-pyside6`), Debian 13 / Ubuntu 24.04+ (`python3-pyside6.*` split packages) [unverified per-module names]. Flatpak via KDE runtime + PySide6 BaseApp. AppImage bundles its own. |
-| mpv integration | ani-cli spawns the player itself (ani-cli:402-450). Embedded libmpv would require pulling stream URLs out of ani-cli, i.e. reimplementing its pipeline → violates hard rule 1. So external mpv: inject `--input-ipc-server=$XDG_RUNTIME_DIR/ani-desk/mpv.sock` via `ANI_CLI_PLAYER_FLAGS` (ani-cli:510), read `time-pos`/`duration` for continue-watching. |
-| Wrapping a shell script | `QProcess`/`subprocess` with env control, timeouts, stderr capture. Cheap in Python. |
-| Gamepad | Qt Quick keyboard focus model (`activeFocus`, `KeyNavigation`) drives everything. Qt 6 dropped QtGamepad. Steam Deck Gaming Mode: Steam Input maps controller → keyboard (D-pad = arrows, A = Return, B = Escape) via a shipped Steam Input layout. Desktop gamepads: needs SDL2 (`pysdl2`) or `python-evdev`, outside stack core → approval needed before Milestone 1. |
-| Packaging / immutable OS | Pure-Python app: trivial PKGBUILD/.deb/.rpm (noarch). Flatpak and AppImage cover SteamOS without touching `/`. |
+| Distro coverage | Qt 6 ships in every target repo: Arch `qt6-declarative`, Debian 13/Ubuntu 24.04+ `qml6-module-*`, Fedora `qt6-qtdeclarative`, openSUSE `qt6-declarative` [unverified names outside Arch/Debian]. Flatpak: `org.kde.Platform` runtime. AppImage: bundled via linuxdeploy-plugin-qt. |
+| mpv integration | ani-cli starts the player itself (ani-cli:402-450). Embedding libmpv would need stream URLs from ani-cli = reimplementing it (hard rule 1). External mpv; `--input-ipc-server` injected via `ANI_CLI_PLAYER_FLAGS` (ani-cli:510), `QLocalSocket` reads `time-pos`/`duration` for continue-watching; resume via `--start=`. |
+| Wrapping a shell script | `QProcess` with env, timeouts, stderr capture. A pty slave on stdin, because ani-cli switches the menu to rofi/dmenu when stdin is not a tty (ani-cli:518-521). |
+| Gamepad | No extra library: read Linux joystick API `/dev/input/js*` (`linux/joystick.h`, kernel header) → synthesized key events. Steam Deck Gaming Mode: Steam Input also maps to keys. |
+| Packaging / immutable OS | One binary + QML compiled into resources. Native packages are trivial; Flatpak/AppImage cover SteamOS without touching `/`. |
 
 Rejected:
-- Tauri/Rust + webview: WebKitGTK version drift across distros, two languages.
-- Electron: ~150 MB per install, poor fit for Deck.
-- GTK4/libadwaita (Python): Netflix-style animated poster rows and gamepad focus are harder than in QML.
-- Flutter Linux: weak gamepad story, large runtime, no distro packages.
-- Godot: game engine for a media browser, awkward subprocess/IPC handling.
+- Python + PySide6: slower startup, first draft, replaced at user request.
+- Rust + Slint/egui: no QML-grade animation/focus model, smaller packaging footprint in distro repos.
+- Tauri / Electron: WebKitGTK drift / 150 MB runtime, two languages.
+- GTK4 (C or Rust): poster-row animations and gamepad focus harder than QML.
+- Flutter Linux: weak gamepad story, no distro packages.
 - Embedded libmpv (any stack): needs stream URLs → reimplements ani-cli.
 
 ## Project tree
 
 ```
 Ani-Desk/
-├── ani_desk/
-│   ├── __main__.py
-│   ├── app.py
-│   ├── backend/
-│   │   ├── base.py
-│   │   ├── ani_cli.py
-│   │   └── menu_capture.sh
-│   ├── anilist.py
-│   ├── image_cache.py
-│   ├── mpv_ipc.py
-│   ├── storage.py
-│   ├── system/
-│   │   ├── distro.py
-│   │   └── dependencies.py
-│   ├── models/
-│   └── qml/
-│       ├── Main.qml
-│       ├── Theme.qml
-│       ├── HomePage.qml
-│       ├── HeroBanner.qml
-│       ├── PosterRow.qml
-│       ├── PosterCard.qml
-│       ├── DetailPage.qml
-│       ├── EpisodeGrid.qml
-│       ├── SearchPage.qml
-│       ├── DependencyPage.qml
-│       └── ErrorPanel.qml
-├── data/
-│   ├── Ani-Desk.desktop
-│   ├── io.github.infectedwarelol.AniDesk.metainfo.xml
-│   └── icons/
-├── packaging/
-│   ├── arch/PKGBUILD
-│   ├── debian/
-│   ├── rpm/ani-desk.spec
-│   ├── appimage/
-│   └── flatpak/io.github.infectedwarelol.AniDesk.yml
-├── bin/Ani-Desk
-├── docs/
-│   ├── ARCHITECTURE.md
-│   └── PLATFORMS.md
-├── tests/
-├── LICENSE
-└── pyproject.toml
+├── CMakeLists.txt
+├── src/            C++ (backend, AniList, image cache, mpv IPC, storage, deps, gamepad, main)
+│   └── menu-capture.sh   fake ANI_CLI_MENU that records ani-cli menu input
+├── qml/            UI (Main, Theme, HomePage, HeroBanner, PosterRow, PosterCard, SearchPage, DetailPage, EpisodeGrid, DependencyPage, ErrorPanel, FocusFrame)
+├── data/Ani-Desk.desktop
+├── packaging/arch/PKGBUILD
+├── packaging/debian/build-deb.sh
+├── packaging/{rpm,appimage,flatpak}/   later milestones
+└── docs/ (ARCHITECTURE.md, CONTRACT.md, PLATFORMS.md)
 ```
 
-`bin/Ani-Desk`: `#!/bin/sh` + `exec python3 -m ani_desk "$@"`. Logo is an Ani-Desk original vector file made by a human designer, not generated by code.
+Logo: text wordmark rendered by QML `Text`; desktop icon uses the theme icon `video-display` until a human-made logo exists.
 
 ## Artwork (AniList)
 
@@ -382,7 +347,7 @@ Suggested GUI timeouts, not measured:
 - Play: no wall timeout. Track the process. Cancel by killing the process group (`nohup`/`&` children are in the group).
 - Download: no wall timeout. Stall timeout of 60 s on output growth.
 
-### 5. Python backend interface
+### 5. Backend interface (C++ abstract class equivalent; Python sketch kept for readability)
 
 Lives in `ani_desk/backend/base.py`. Reimplementing scraping is not part of this layer. Only the ani-cli adapter implements it. The `kind` mapping is in section 4.
 
@@ -579,7 +544,7 @@ Upstream install methods (from README) for reference: apt, dnf COPR, AUR, Gentoo
 - **AUR (Arch/CachyOS)**: PKGBUILD installs `/usr/bin/Ani-Desk`. Depends on `python`, `pyside6`. Optdepends: `ani-cli`, `mpv`, `fzf`, `curl`, `yt-dlp`, `ffmpeg`.
 - **.deb (Debian/Ubuntu/Mint/Pop)**: `dpkg-deb --build`. Installs `/usr/bin/Ani-Desk`, `.desktop` in `/usr/share/applications/`. Depends: `python3`, `python3-pyside6` (or pip fallback `[unverified]`). Recommends: `ani-cli, mpv, fzf, curl, yt-dlp, ffmpeg`.
 - **.rpm (Fedora, openSUSE)**: spec file. Installs `/usr/bin/Ani-Desk`. Requires `python3`, `python3-pyside6`. Recommends `ani-cli, mpv, fzf, curl, yt-dlp, ffmpeg`. Use COPR for Fedora and OBS for openSUSE `[unverified]` path.
-- **AppImage (all)**: installer copies to `~/.local/bin/Ani-Desk` and `.desktop` to `~/.local/share/applications/`. Use `appimagetool` `[unverified]`. Bundle Python + PySide6 Qt6 QML. Dependencies still on host PATH.
+- **AppImage (all)**: installer copies to `~/.local/bin/Ani-Desk` and `.desktop` to `~/.local/share/applications/`. Use `appimagetool` `[unverified]`. Bundle Qt 6 libs + QML modules via linuxdeploy-plugin-qt [unverified]. Dependencies still on host PATH.
 - **Flatpak**: app id `io.github.infectedwarelol.AniDesk`. Flatpak export: `/var/lib/flatpak/exports/bin` or `~/.local/share/flatpak/exports/bin`, named after app id, not `Ani-Desk`. Ship `~/.local/bin/Ani-Desk` wrapper:
 
   ```
@@ -588,7 +553,7 @@ Upstream install methods (from README) for reference: apt, dnf COPR, AUR, Gentoo
   ```
 
   Sandbox issue: ani-cli, mpv, fzf, yt-dlp, ffmpeg not in sandbox by default. Options: bundle (hard), or `flatpak-spawn --host` with `--talk-name=org.freedesktop.Flatpak` permission `[unverified]`. Flatpak mpv works via `org.freedesktop.Flatpak` sub-sandbox only if host talk allowed. Decide before shipping.
-- Stack: Python 3 + PySide6 (Qt6 QML).
+- Stack: C++20 + Qt 6 (QML).
 
 ## Per-distro known differences
 
