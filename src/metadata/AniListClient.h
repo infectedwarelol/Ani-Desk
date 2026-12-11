@@ -17,13 +17,11 @@ public:
     explicit AniListClient(QObject *parent = nullptr);
 
     void searchMedia(const QString &title);
-    void fetchTrending();
-    void fetchPopular();
+    void fetchPage(const QString &key, const QString &mediaArguments);
 
 signals:
     void mediaFound(const QString &title, const QVariantMap &show);
-    void trendingFetched(const QVariantList &shows);
-    void popularFetched(const QVariantList &shows);
+    void pageFetched(const QString &key, const QVariantList &shows);
 
 private:
     using GraphQlHandler = std::function<void(const QJsonObject &data, bool succeeded)>;
