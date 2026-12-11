@@ -1,7 +1,7 @@
-#include "DependencyChecker.h"
-#include "GamepadInput.h"
-#include "ImageCacheProvider.h"
-#include "LibraryController.h"
+#include "input/GamepadInput.h"
+#include "system/DependencyChecker.h"
+#include "ui/ImageCacheProvider.h"
+#include "ui/LibraryController.h"
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>

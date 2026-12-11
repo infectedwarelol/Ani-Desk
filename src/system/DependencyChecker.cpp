@@ -1,7 +1,8 @@
-#include "DependencyChecker.h"
+#include "system/DependencyChecker.h"
+
+#include "system/OsRelease.h"
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QList>
@@ -37,26 +38,6 @@ const QList<Requirement> requirements{
 };
 
 const QString upstreamAniCliStep = QStringLiteral("curl -fsSL https://raw.githubusercontent.com/pystardust/ani-cli/master/ani-cli -o ~/.local/bin/ani-cli && chmod +x ~/.local/bin/ani-cli");
-
-QHash<QString, QString> readOsRelease()
-{
-    QHash<QString, QString> values;
-    QFile file(QStringLiteral("/etc/os-release"));
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        return values;
-    }
-    while (!file.atEnd()) {
-        const QString line = QString::fromUtf8(file.readLine()).trimmed();
-        const qsizetype separator = line.indexOf(QLatin1Char('='));
-        if (separator <= 0) {
-            continue;
-        }
-        QString value = line.mid(separator + 1);
-        value.remove(QLatin1Char('"'));
-        values.insert(line.left(separator), value);
-    }
-    return values;
-}
 
 Family familyFromTokens(const QStringList &tokens)
 {
@@ -221,7 +202,7 @@ bool DependencyChecker::installing() const
 
 void DependencyChecker::refresh()
 {
-    const QHash<QString, QString> release = readOsRelease();
+    const QHash<QString, QString> release = OsRelease::read();
     m_distroId = release.value(QStringLiteral("ID"));
     m_distroName = release.value(QStringLiteral("PRETTY_NAME"), release.value(QStringLiteral("NAME"), m_distroId));
     if (m_distroName.isEmpty()) {

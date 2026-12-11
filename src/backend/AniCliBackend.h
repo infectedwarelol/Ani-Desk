@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ProcessRunner.h"
+#include "backend/ProcessRunner.h"
 
 #include <QElapsedTimer>
 #include <QList>

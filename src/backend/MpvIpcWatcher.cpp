@@ -1,4 +1,4 @@
-#include "MpvIpcWatcher.h"
+#include "backend/MpvIpcWatcher.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
