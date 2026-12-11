@@ -9,7 +9,7 @@ FocusScope {
     focus: true
 
     readonly property bool isEmpty: library.favorites.length === 0
-    readonly property bool scrolled: favoriteGrid.contentY > 0
+    readonly property bool scrolled: favoriteGrid.contentY - favoriteGrid.originY > 0
     readonly property int columnCount: Math.max(1, Math.floor(favoriteGrid.width / favoriteGrid.cellWidth))
 
     function focusContent() {

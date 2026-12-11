@@ -11,7 +11,7 @@ FocusScope {
     property string installLog: ""
     property bool installSucceeded: false
     readonly property int topOffset: Window.window.navVisible ? Theme.navHeight : 0
-    readonly property bool scrolled: content.contentY > 0
+    readonly property bool scrolled: content.contentY - content.originY > 0
 
     function focusContent() {
         if (dependencies.ready)

@@ -15,7 +15,7 @@ FocusScope {
     property bool showingSuggestions: true
     property string suggestionText: ""
     readonly property int columnCount: Math.max(1, Math.floor(resultsGrid.width / resultsGrid.cellWidth))
-    readonly property bool scrolled: resultsGrid.contentY > 0
+    readonly property bool scrolled: resultsGrid.contentY - resultsGrid.originY > 0
     readonly property bool showEmptyHint: !searching && !showingSuggestions && lastQuery.length > 0 && results.length === 0
     readonly property int suggestionDelayMilliseconds: 300
 
