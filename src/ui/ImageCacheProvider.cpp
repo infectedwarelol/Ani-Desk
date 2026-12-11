@@ -1,12 +1,12 @@
-#include "ImageCacheProvider.h"
-#include <QNetworkAccessManager>
+#include "ui/ImageCacheProvider.h"
 
-#include "Storage.h"
+#include "storage/Storage.h"
 
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QImage>
+#include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QQuickImageResponse>

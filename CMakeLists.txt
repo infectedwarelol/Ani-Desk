@@ -17,25 +17,33 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_executable(Ani-Desk
     src/main.cpp
-    src/AniCliBackend.h
-    src/AniCliBackend.cpp
-    src/AniListClient.h
-    src/AniListClient.cpp
-    src/DependencyChecker.h
-    src/DependencyChecker.cpp
-    src/GamepadInput.h
-    src/GamepadInput.cpp
-    src/ImageCacheProvider.h
-    src/ImageCacheProvider.cpp
-    src/LibraryController.h
-    src/LibraryController.cpp
-    src/MpvIpcWatcher.h
-    src/MpvIpcWatcher.cpp
-    src/ProcessRunner.h
-    src/ProcessRunner.cpp
-    src/Storage.h
-    src/Storage.cpp
-    src/menu-capture.sh
+    src/backend/AniCliBackend.h
+    src/backend/AniCliBackend.cpp
+    src/backend/MpvIpcWatcher.h
+    src/backend/MpvIpcWatcher.cpp
+    src/backend/ProcessRunner.h
+    src/backend/ProcessRunner.cpp
+    src/backend/menu-capture.sh
+    src/input/GamepadInput.h
+    src/input/GamepadInput.cpp
+    src/metadata/AniListClient.h
+    src/metadata/AniListClient.cpp
+    src/metadata/AniListQueries.h
+    src/metadata/AniListQueries.cpp
+    src/metadata/ArtworkResolver.h
+    src/metadata/ArtworkResolver.cpp
+    src/storage/LibraryStore.h
+    src/storage/LibraryStore.cpp
+    src/storage/Storage.h
+    src/storage/Storage.cpp
+    src/system/DependencyChecker.h
+    src/system/DependencyChecker.cpp
+    src/system/OsRelease.h
+    src/system/OsRelease.cpp
+    src/ui/ImageCacheProvider.h
+    src/ui/ImageCacheProvider.cpp
+    src/ui/LibraryController.h
+    src/ui/LibraryController.cpp
 )
 
 qt_add_qml_module(Ani-Desk
@@ -56,6 +64,8 @@ qt_add_qml_module(Ani-Desk
         qml/FocusFrame.qml
 )
 
+target_include_directories(Ani-Desk PRIVATE src)
+
 target_link_libraries(Ani-Desk PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -71,12 +81,12 @@ target_compile_options(Ani-Desk PRIVATE
 
 add_custom_command(TARGET Ani-Desk POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/menu-capture.sh
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/backend/menu-capture.sh
         $<TARGET_FILE_DIR:Ani-Desk>/menu-capture.sh
     VERBATIM
 )
 
 install(TARGETS Ani-Desk RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(CODE "file(CREATE_LINK Ani-Desk \"\$ENV{DESTDIR}${CMAKE_INSTALL_FULL_BINDIR}/ani-desk\" SYMBOLIC)")
-install(PROGRAMS src/menu-capture.sh DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ani-desk)
+install(PROGRAMS src/backend/menu-capture.sh DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ani-desk)
 install(FILES data/Ani-Desk.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

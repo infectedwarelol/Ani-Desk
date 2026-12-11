@@ -1,12 +1,11 @@
 #pragma once
 
-#include "AniCliBackend.h"
-#include "AniListClient.h"
+#include "backend/AniCliBackend.h"
+#include "metadata/AniListClient.h"
+#include "metadata/ArtworkResolver.h"
 
-#include <QHash>
 #include <QList>
 #include <QObject>
-#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -80,15 +79,10 @@ private:
     AniCliOptions currentOptions() const;
     double resumeSecondsFor(const QString &title, const QString &episode) const;
     void saveSettings();
-    void loadSettings();
-    void persistFavorites();
-    void persistHistory();
-    void persistContinueWatching();
     void handleSearchCompleted(const QList<SearchEntry> &entries);
     void resolveShow(const QList<SearchEntry> &entries);
-    void beginArtworkLookup(const QVariantList &shows);
-    void handleMediaFound(const QString &title, const QVariantMap &media);
-    void finishArtworkLookup();
+    void handleArtworkLookupStarted();
+    void handleArtworkLookupFinished(const QVariantList &shows);
     void handleEpisodesCompleted(const QStringList &episodes);
     void handlePlaybackStarted();
     void handlePlaybackEnded(double positionSeconds, double durationSeconds);
@@ -97,6 +91,7 @@ private:
 
     AniCliBackend m_backend;
     AniListClient m_anilist;
+    ArtworkResolver m_artwork{m_anilist};
 
     QVariantList m_trending;
     QVariantList m_popular;
@@ -116,7 +111,4 @@ private:
     QString m_pendingQuery;
     QVariantMap m_pendingShow;
     QString m_pendingEpisode;
-    QVariantList m_pendingArtworkShows;
-    QSet<QString> m_awaitingArtwork;
-    QHash<QString, QVariantMap> m_artworkByTitle;
 };

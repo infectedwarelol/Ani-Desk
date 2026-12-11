@@ -1,34 +1,13 @@
-#include "LibraryController.h"
+#include "ui/LibraryController.h"
 
-#include "Storage.h"
+#include "storage/LibraryStore.h"
 
 #include <QDateTime>
-#include <QJsonArray>
-#include <QJsonObject>
 
 #include <algorithm>
 
 namespace
 {
-const QString favoritesFileName = QStringLiteral("favorites.json");
-const QString historyFileName = QStringLiteral("history.json");
-const QString continueWatchingFileName = QStringLiteral("continue_watching.json");
-const QString settingsFileName = QStringLiteral("settings.json");
-const QStringList qualityChoices{QStringLiteral("best"), QStringLiteral("1080p"), QStringLiteral("720p"), QStringLiteral("480p"), QStringLiteral("worst")};
-const QStringList artworkKeys{
-    QStringLiteral("alternativeTitles"),
-    QStringLiteral("anilistId"),
-    QStringLiteral("coverUrl"),
-    QStringLiteral("bannerUrl"),
-    QStringLiteral("description"),
-    QStringLiteral("episodesTotal"),
-    QStringLiteral("score"),
-    QStringLiteral("year"),
-};
-constexpr int MaximumHistoryEntries = 200;
-constexpr int MaximumContinueWatchingEntries = 30;
-constexpr double CompletionThreshold = 0.9;
-
 QVariantMap makeShow(const QString &title, const QString &query, int index)
 {
     QVariantMap show;
@@ -45,51 +24,18 @@ QVariantMap makeShow(const QString &title, const QString &query, int index)
     show.insert(QStringLiteral("year"), 0);
     return show;
 }
-
-QVariantList loadEntries(const QString &fileName)
-{
-    return Storage::load(Storage::dataFilePath(fileName)).toArray().toVariantList();
-}
-
-void saveEntries(const QString &fileName, const QVariantList &entries)
-{
-    Storage::save(Storage::dataFilePath(fileName), QJsonArray::fromVariantList(entries));
-}
-
-template <typename Predicate>
-QVariantList keepMatching(const QVariantList &entries, Predicate keep)
-{
-    QVariantList kept;
-    kept.reserve(entries.size());
-    for (const QVariant &entry : entries) {
-        if (keep(entry.toMap())) {
-            kept.append(entry);
-        }
-    }
-    return kept;
-}
-
-QVariantMap findEpisodeEntry(const QVariantList &entries, const QString &title, const QString &episode)
-{
-    for (const QVariant &entry : entries) {
-        const QVariantMap map = entry.toMap();
-        if (map.value(QStringLiteral("title")).toString() == title && map.value(QStringLiteral("episode")).toString() == episode) {
-            return map;
-        }
-    }
-    return QVariantMap();
-}
 }
 
 LibraryController::LibraryController(QObject *parent)
     : QObject(parent)
-    , m_mode(QStringLiteral("sub"))
-    , m_quality(QStringLiteral("best"))
 {
-    loadSettings();
-    m_continueWatching = loadEntries(continueWatchingFileName);
-    m_favorites = loadEntries(favoritesFileName);
-    m_history = loadEntries(historyFileName);
+    const LibrarySettings settings = LibraryStore::settings();
+    m_mode = settings.mode;
+    m_quality = settings.quality;
+    m_skipIntro = settings.skipIntro;
+    m_continueWatching = LibraryStore::continueWatching();
+    m_favorites = LibraryStore::favorites();
+    m_history = LibraryStore::history();
 
     connect(&m_backend, &AniCliBackend::searchCompleted, this, &LibraryController::handleSearchCompleted);
     connect(&m_backend, &AniCliBackend::episodesCompleted, this, &LibraryController::handleEpisodesCompleted);
@@ -97,7 +43,8 @@ LibraryController::LibraryController(QObject *parent)
     connect(&m_backend, &AniCliBackend::playbackEnded, this, &LibraryController::handlePlaybackEnded);
     connect(&m_backend, &AniCliBackend::failed, this, &LibraryController::handleBackendFailure);
 
-    connect(&m_anilist, &AniListClient::mediaFound, this, &LibraryController::handleMediaFound);
+    connect(&m_artwork, &ArtworkResolver::lookupStarted, this, &LibraryController::handleArtworkLookupStarted);
+    connect(&m_artwork, &ArtworkResolver::lookupFinished, this, &LibraryController::handleArtworkLookupFinished);
     connect(&m_anilist, &AniListClient::trendingFetched, this, [this](const QVariantList &shows) {
         m_trending = shows;
         emit trendingChanged();
@@ -176,7 +123,7 @@ void LibraryController::setMode(const QString &mode)
 
 void LibraryController::setQuality(const QString &quality)
 {
-    if (!qualityChoices.contains(quality) || quality == m_quality) {
+    if (!LibraryStore::qualityChoices().contains(quality) || quality == m_quality) {
         return;
     }
     m_quality = quality;
@@ -244,8 +191,7 @@ void LibraryController::play(const QVariantMap &show, const QString &episode)
 void LibraryController::cancel()
 {
     m_backend.cancel();
-    m_pendingArtworkShows.clear();
-    m_awaitingArtwork.clear();
+    m_artwork.cancel();
     const bool wasPlaying = m_playing;
     m_playing = false;
     m_operation = Operation::Idle;
@@ -262,13 +208,11 @@ void LibraryController::toggleFavorite(const QVariantMap &show)
         return;
     }
     if (isFavorite(title)) {
-        m_favorites = keepMatching(m_favorites, [&title](const QVariantMap &entry) {
-            return entry.value(QStringLiteral("title")).toString() != title;
-        });
+        m_favorites = LibraryStore::withoutTitle(m_favorites, title);
     } else {
         m_favorites.prepend(show);
     }
-    persistFavorites();
+    LibraryStore::saveFavorites(m_favorites);
     emit favoritesChanged();
 }
 
@@ -281,11 +225,11 @@ bool LibraryController::isFavorite(const QString &title) const
 
 double LibraryController::episodeProgress(const QString &title, const QString &episode) const
 {
-    const QVariantMap continued = findEpisodeEntry(m_continueWatching, title, episode);
+    const QVariantMap continued = LibraryStore::findEpisodeEntry(m_continueWatching, title, episode);
     if (!continued.isEmpty()) {
         return continued.value(QStringLiteral("progress")).toDouble();
     }
-    return findEpisodeEntry(m_history, title, episode).value(QStringLiteral("progress")).toDouble();
+    return LibraryStore::findEpisodeEntry(m_history, title, episode).value(QStringLiteral("progress")).toDouble();
 }
 
 void LibraryController::refreshHome()
@@ -318,44 +262,16 @@ AniCliOptions LibraryController::currentOptions() const
 
 double LibraryController::resumeSecondsFor(const QString &title, const QString &episode) const
 {
-    return findEpisodeEntry(m_continueWatching, title, episode).value(QStringLiteral("positionSeconds")).toDouble();
+    return LibraryStore::findEpisodeEntry(m_continueWatching, title, episode).value(QStringLiteral("positionSeconds")).toDouble();
 }
 
 void LibraryController::saveSettings()
 {
-    QJsonObject settings;
-    settings.insert(QStringLiteral("mode"), m_mode);
-    settings.insert(QStringLiteral("quality"), m_quality);
-    settings.insert(QStringLiteral("skipIntro"), m_skipIntro);
-    Storage::save(Storage::configFilePath(settingsFileName), settings);
-}
-
-void LibraryController::loadSettings()
-{
-    const QJsonObject settings = Storage::load(Storage::configFilePath(settingsFileName)).toObject();
-    if (settings.value(QStringLiteral("mode")).toString() == QLatin1String("dub")) {
-        m_mode = QStringLiteral("dub");
-    }
-    const QString quality = settings.value(QStringLiteral("quality")).toString();
-    if (qualityChoices.contains(quality)) {
-        m_quality = quality;
-    }
-    m_skipIntro = settings.value(QStringLiteral("skipIntro")).toBool(false);
-}
-
-void LibraryController::persistFavorites()
-{
-    saveEntries(favoritesFileName, m_favorites);
-}
-
-void LibraryController::persistHistory()
-{
-    saveEntries(historyFileName, m_history);
-}
-
-void LibraryController::persistContinueWatching()
-{
-    saveEntries(continueWatchingFileName, m_continueWatching);
+    LibrarySettings settings;
+    settings.mode = m_mode;
+    settings.quality = m_quality;
+    settings.skipIntro = m_skipIntro;
+    LibraryStore::saveSettings(settings);
 }
 
 void LibraryController::handleSearchCompleted(const QList<SearchEntry> &entries)
@@ -371,7 +287,7 @@ void LibraryController::handleSearchCompleted(const QList<SearchEntry> &entries)
     for (const SearchEntry &entry : entries) {
         shows.append(makeShow(entry.title, m_pendingQuery, entry.index));
     }
-    beginArtworkLookup(shows);
+    m_artwork.resolve(shows);
 }
 
 void LibraryController::resolveShow(const QList<SearchEntry> &entries)
@@ -407,57 +323,14 @@ void LibraryController::resolveShow(const QList<SearchEntry> &entries)
     m_backend.listEpisodes(query, chosen.index, currentOptions());
 }
 
-void LibraryController::beginArtworkLookup(const QVariantList &shows)
+void LibraryController::handleArtworkLookupStarted()
 {
-    m_pendingArtworkShows = shows;
-    m_awaitingArtwork.clear();
-    for (const QVariant &entry : shows) {
-        const QString title = entry.toMap().value(QStringLiteral("title")).toString();
-        if (!m_artworkByTitle.contains(title)) {
-            m_awaitingArtwork.insert(title);
-        }
-    }
-
-    if (m_awaitingArtwork.isEmpty()) {
-        finishArtworkLookup();
-        return;
-    }
-
     m_operation = Operation::LoadingArtwork;
     setBusy(true, QStringLiteral("Loading artwork..."));
-    const QSet<QString> titles = m_awaitingArtwork;
-    for (const QString &title : titles) {
-        m_anilist.searchMedia(title);
-    }
 }
 
-void LibraryController::handleMediaFound(const QString &title, const QVariantMap &media)
+void LibraryController::handleArtworkLookupFinished(const QVariantList &shows)
 {
-    m_artworkByTitle.insert(title, media);
-    if (m_operation != Operation::LoadingArtwork) {
-        return;
-    }
-    m_awaitingArtwork.remove(title);
-    if (m_awaitingArtwork.isEmpty()) {
-        finishArtworkLookup();
-    }
-}
-
-void LibraryController::finishArtworkLookup()
-{
-    QVariantList shows;
-    for (const QVariant &entry : m_pendingArtworkShows) {
-        QVariantMap show = entry.toMap();
-        const QVariantMap media = m_artworkByTitle.value(show.value(QStringLiteral("title")).toString());
-        for (const QString &key : artworkKeys) {
-            if (media.contains(key)) {
-                show.insert(key, media.value(key));
-            }
-        }
-        shows.append(show);
-    }
-    m_pendingArtworkShows.clear();
-    m_awaitingArtwork.clear();
     m_operation = Operation::Idle;
     setBusy(false);
     emit searchFinished(shows);
@@ -513,37 +386,17 @@ void LibraryController::handleBackendFailure(const AniCliError &error)
 
 void LibraryController::recordPlayback(double positionSeconds, double progress)
 {
-    const QString title = m_pendingShow.value(QStringLiteral("title")).toString();
-    const QString episode = m_pendingEpisode;
-
     QVariantMap entry = m_pendingShow;
-    entry.insert(QStringLiteral("episode"), episode);
+    entry.insert(QStringLiteral("episode"), m_pendingEpisode);
     entry.insert(QStringLiteral("progress"), progress);
     entry.insert(QStringLiteral("positionSeconds"), positionSeconds);
     entry.insert(QStringLiteral("watchedAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
 
-    QVariantList history = keepMatching(m_history, [&title, &episode](const QVariantMap &existing) {
-        return existing.value(QStringLiteral("title")).toString() != title
-            || existing.value(QStringLiteral("episode")).toString() != episode;
-    });
-    history.prepend(entry);
-    if (history.size() > MaximumHistoryEntries) {
-        history.resize(MaximumHistoryEntries);
-    }
-    m_history = history;
-    persistHistory();
+    m_history = LibraryStore::recordHistory(m_history, entry);
+    LibraryStore::saveHistory(m_history);
     emit historyChanged();
 
-    QVariantList continued = keepMatching(m_continueWatching, [&title](const QVariantMap &existing) {
-        return existing.value(QStringLiteral("title")).toString() != title;
-    });
-    if (progress < CompletionThreshold) {
-        continued.prepend(entry);
-    }
-    if (continued.size() > MaximumContinueWatchingEntries) {
-        continued.resize(MaximumContinueWatchingEntries);
-    }
-    m_continueWatching = continued;
-    persistContinueWatching();
+    m_continueWatching = LibraryStore::recordContinueWatching(m_continueWatching, entry, progress);
+    LibraryStore::saveContinueWatching(m_continueWatching);
     emit continueWatchingChanged();
 }

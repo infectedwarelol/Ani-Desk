@@ -1,6 +1,6 @@
-#include "AniCliBackend.h"
+#include "backend/AniCliBackend.h"
 
-#include "MpvIpcWatcher.h"
+#include "backend/MpvIpcWatcher.h"
 
 #include <QCoreApplication>
 #include <QDir>
