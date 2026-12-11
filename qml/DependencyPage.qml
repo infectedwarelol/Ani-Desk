@@ -10,6 +10,15 @@ FocusScope {
 
     property string installLog: ""
     property bool installSucceeded: false
+    readonly property int topOffset: Window.window.navVisible ? Theme.navHeight : 0
+    readonly property bool scrolled: content.contentY > 0
+
+    function focusContent() {
+        if (dependencies.ready)
+            continueButton.forceActiveFocus()
+        else
+            refreshButton.forceActiveFocus()
+    }
 
     Connections {
         target: dependencies
@@ -25,6 +34,9 @@ FocusScope {
         if (event.key === Qt.Key_Escape || event.key === Qt.Key_Backspace) {
             Window.window.goBack()
             event.accepted = true
+        } else if (event.key === Qt.Key_Up && Window.window.navVisible) {
+            Window.window.focusNav()
+            event.accepted = true
         }
     }
 
@@ -37,7 +49,7 @@ FocusScope {
         id: content
 
         anchors.fill: parent
-        contentHeight: column.implicitHeight + 2 * Theme.pageMargin
+        contentHeight: column.implicitHeight + page.topOffset + 2 * Theme.pageMargin
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
@@ -47,7 +59,7 @@ FocusScope {
             id: column
 
             x: Theme.pageMargin
-            y: Theme.pageMargin
+            y: page.topOffset + Theme.pageMargin
             width: content.width - 2 * Theme.pageMargin
             spacing: Theme.space2
 

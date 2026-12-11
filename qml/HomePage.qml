@@ -11,6 +11,16 @@ FocusScope {
     readonly property var heroShows: library.trending.slice(0, Theme.heroSlideCount)
     readonly property int rowPageJump: 3
     readonly property int rowCacheBuffer: Theme.cardFootprintHeight + Theme.space5 + Theme.space3 + Theme.space2
+    readonly property var localRowKeys: ["continueWatching", "favorites", "history"]
+    readonly property bool scrolled: rowList.contentY > Theme.space2
+    readonly property var heroBanner: rowList.headerItem
+    readonly property bool homeFailed: {
+        const rows = library.homeRows || []
+        const remoteRows = rows.filter(row => home.localRowKeys.indexOf(row.key) < 0)
+        return library.trending.length === 0
+            && remoteRows.length > 0
+            && remoteRows.every(row => row.loaded === true && (row.items || []).length === 0)
+    }
 
     Component.onCompleted: {
         if (library.trending.length === 0)
@@ -28,6 +38,13 @@ FocusScope {
         function onHomeRowsChanged() {
             home.syncRowKeys()
         }
+    }
+
+    function focusContent() {
+        if (heroBanner.hasShow || heroBanner.failed)
+            heroBanner.focusPrimary()
+        else
+            home.selectRow(0)
     }
 
     function isRowHidden(row) {
@@ -78,9 +95,12 @@ FocusScope {
         case Qt.Key_Up:
             if (rowList.currentIndex > 0) {
                 selectRow(rowList.currentIndex - 1)
-            } else if (rowList.headerItem) {
+            } else {
                 rowList.positionViewAtBeginning()
-                rowList.headerItem.focusPrimary()
+                if (heroBanner.hasShow || heroBanner.failed)
+                    heroBanner.focusPrimary()
+                else
+                    Window.window.focusNav()
             }
             return true
         case Qt.Key_Down:
@@ -126,6 +146,7 @@ FocusScope {
         header: HeroBanner {
             width: rowList.width
             shows: home.heroShows
+            failed: home.homeFailed
             onPlayRequested: function (selectedShow) {
                 home.openDetail(selectedShow, true)
             }
@@ -133,6 +154,8 @@ FocusScope {
                 home.openDetail(selectedShow, false)
             }
             onDownRequested: home.selectRow(0)
+            onUpRequested: Window.window.focusNav()
+            onRetryRequested: library.refreshHome()
         }
 
         delegate: PosterRow {
@@ -154,75 +177,6 @@ FocusScope {
             focus: ListView.isCurrentItem
             onShowActivated: function (selectedShow) {
                 home.openDetail(selectedShow, false)
-            }
-        }
-    }
-
-    Item {
-        id: topBar
-
-        z: 5
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.leftMargin: Theme.pageMargin
-        anchors.rightMargin: Theme.pageMargin
-        anchors.topMargin: Theme.space3
-        height: Theme.space6
-
-        Keys.onDownPressed: function (event) {
-            home.selectRow(0)
-            event.accepted = true
-        }
-
-        Row {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            Text {
-                text: "Ani"
-                color: Theme.accent
-                font.pixelSize: Theme.fontHeading
-                font.weight: Theme.weightStrong
-            }
-
-            Text {
-                text: "-Desk"
-                color: Theme.primaryText
-                font.pixelSize: Theme.fontHeading
-                font.weight: Theme.weightStrong
-            }
-        }
-
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.space2
-
-            Button {
-                id: searchButton
-
-                text: "Search"
-                activeFocusOnTab: true
-                onClicked: Window.window.showSearch()
-                Keys.onReturnPressed: searchButton.clicked()
-
-                FocusFrame {
-                    active: searchButton.activeFocus
-                }
-            }
-
-            Button {
-                id: settingsButton
-
-                text: "Settings"
-                activeFocusOnTab: true
-                onClicked: Window.window.openSettings()
-                Keys.onReturnPressed: settingsButton.clicked()
-
-                FocusFrame {
-                    active: settingsButton.activeFocus
-                }
             }
         }
     }

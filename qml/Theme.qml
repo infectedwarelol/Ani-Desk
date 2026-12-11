@@ -28,6 +28,8 @@ QtObject {
     readonly property int cardFootprintHeight: cardHeight + space1 + cardLabelHeight
     readonly property int heroHeight: 512
     readonly property int controlHeight: 48
+    readonly property int navHeight: 64
+    readonly property int chipHeight: 24
     readonly property int progressHeight: 4
 
     readonly property int radius: 2
