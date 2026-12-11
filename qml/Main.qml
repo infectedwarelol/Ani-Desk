@@ -173,48 +173,52 @@ ApplicationWindow {
         onActivated: windowControls.toggleFullScreen()
     }
 
-    Repeater {
-        model: [
-            { edges: Qt.LeftEdge, cursor: Qt.SizeHorCursor },
-            { edges: Qt.RightEdge, cursor: Qt.SizeHorCursor },
-            { edges: Qt.TopEdge, cursor: Qt.SizeVerCursor },
-            { edges: Qt.BottomEdge, cursor: Qt.SizeVerCursor },
-            { edges: Qt.LeftEdge | Qt.TopEdge, cursor: Qt.SizeFDiagCursor },
-            { edges: Qt.RightEdge | Qt.BottomEdge, cursor: Qt.SizeFDiagCursor },
-            { edges: Qt.RightEdge | Qt.TopEdge, cursor: Qt.SizeBDiagCursor },
-            { edges: Qt.LeftEdge | Qt.BottomEdge, cursor: Qt.SizeBDiagCursor }
-        ]
+    Item {
+        parent: window.Overlay.overlay
+        anchors.fill: parent
+        z: 40
 
-        delegate: Item {
-            id: resizeHandle
+        Repeater {
+            model: [
+                { edges: Qt.LeftEdge, cursor: Qt.SizeHorCursor },
+                { edges: Qt.RightEdge, cursor: Qt.SizeHorCursor },
+                { edges: Qt.TopEdge, cursor: Qt.SizeVerCursor },
+                { edges: Qt.BottomEdge, cursor: Qt.SizeVerCursor },
+                { edges: Qt.LeftEdge | Qt.TopEdge, cursor: Qt.SizeFDiagCursor },
+                { edges: Qt.RightEdge | Qt.BottomEdge, cursor: Qt.SizeFDiagCursor },
+                { edges: Qt.RightEdge | Qt.TopEdge, cursor: Qt.SizeBDiagCursor },
+                { edges: Qt.LeftEdge | Qt.BottomEdge, cursor: Qt.SizeBDiagCursor }
+            ]
 
-            required property var modelData
+            delegate: Item {
+                id: resizeHandle
 
-            readonly property bool onLeft: (modelData.edges & Qt.LeftEdge) !== 0
-            readonly property bool onRight: (modelData.edges & Qt.RightEdge) !== 0
-            readonly property bool onTop: (modelData.edges & Qt.TopEdge) !== 0
-            readonly property bool onBottom: (modelData.edges & Qt.BottomEdge) !== 0
-            readonly property bool horizontalOnly: !onTop && !onBottom
-            readonly property bool verticalOnly: !onLeft && !onRight
-            readonly property int cornerSize: window.resizeBorder * 2
+                required property var modelData
 
-            parent: window.Overlay.overlay
-            z: 40
-            visible: window.visibility === Window.Windowed
-            x: onRight ? window.width - width : 0
-            y: onBottom ? window.height - height : 0
-            width: verticalOnly ? window.width : (horizontalOnly ? window.resizeBorder : cornerSize)
-            height: horizontalOnly ? window.height : (verticalOnly ? window.resizeBorder : cornerSize)
+                readonly property bool onLeft: (modelData.edges & Qt.LeftEdge) !== 0
+                readonly property bool onRight: (modelData.edges & Qt.RightEdge) !== 0
+                readonly property bool onTop: (modelData.edges & Qt.TopEdge) !== 0
+                readonly property bool onBottom: (modelData.edges & Qt.BottomEdge) !== 0
+                readonly property bool horizontalOnly: !onTop && !onBottom
+                readonly property bool verticalOnly: !onLeft && !onRight
+                readonly property int cornerSize: window.resizeBorder * 2
 
-            HoverHandler {
-                cursorShape: resizeHandle.modelData.cursor
-            }
+                visible: window.visibility === Window.Windowed
+                x: onRight ? window.width - width : 0
+                y: onBottom ? window.height - height : 0
+                width: verticalOnly ? window.width : (horizontalOnly ? window.resizeBorder : cornerSize)
+                height: horizontalOnly ? window.height : (verticalOnly ? window.resizeBorder : cornerSize)
 
-            DragHandler {
-                target: null
-                onActiveChanged: {
-                    if (active) {
-                        window.startSystemResize(resizeHandle.modelData.edges)
+                HoverHandler {
+                    cursorShape: resizeHandle.modelData.cursor
+                }
+
+                DragHandler {
+                    target: null
+                    onActiveChanged: {
+                        if (active) {
+                            window.startSystemResize(resizeHandle.modelData.edges)
+                        }
                     }
                 }
             }
@@ -564,6 +568,37 @@ ApplicationWindow {
 
                     FocusFrame {
                         active: skipSwitch.activeFocus
+                    }
+                }
+
+                Text {
+                    width: 160
+                    text: "Subtitle timing"
+                    color: Theme.primaryText
+                    font.pixelSize: Theme.fontBody
+                }
+
+                SpinBox {
+                    id: subtitleDelayBox
+
+                    width: 224
+                    from: -100
+                    to: 100
+                    stepSize: 1
+                    editable: false
+                    value: Math.round(library.subtitleDelay * 10)
+                    activeFocusOnTab: true
+                    textFromValue: function (tenths) {
+                        if (tenths === 0) {
+                            return "In sync"
+                        }
+                        const seconds = Math.abs(tenths / 10).toFixed(1) + " s"
+                        return tenths < 0 ? seconds + " earlier" : seconds + " later"
+                    }
+                    onValueModified: library.subtitleDelay = value / 10
+
+                    FocusFrame {
+                        active: subtitleDelayBox.activeFocus
                     }
                 }
             }

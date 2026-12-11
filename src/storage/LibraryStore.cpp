@@ -5,6 +5,9 @@
 #include <QJsonArray>
 #include <QJsonObject>
 
+#include <algorithm>
+#include <cmath>
+
 namespace
 {
 const QString favoritesFileName = QStringLiteral("favorites.json");
@@ -82,6 +85,7 @@ LibrarySettings LibraryStore::settings()
         loaded.quality = quality;
     }
     loaded.skipIntro = values.value(QStringLiteral("skipIntro")).toBool(false);
+    loaded.subtitleDelaySeconds = clampSubtitleDelay(values.value(QStringLiteral("subtitleDelaySeconds")).toDouble(0.0));
     return loaded;
 }
 
@@ -91,7 +95,17 @@ void LibraryStore::saveSettings(const LibrarySettings &current)
     values.insert(QStringLiteral("mode"), current.mode);
     values.insert(QStringLiteral("quality"), current.quality);
     values.insert(QStringLiteral("skipIntro"), current.skipIntro);
+    values.insert(QStringLiteral("subtitleDelaySeconds"), current.subtitleDelaySeconds);
     Storage::save(Storage::configFilePath(settingsFileName), values);
+}
+
+double LibraryStore::clampSubtitleDelay(double seconds)
+{
+    constexpr double limitSeconds = 10.0;
+    if (!std::isfinite(seconds)) {
+        return 0.0;
+    }
+    return std::round(std::clamp(seconds, -limitSeconds, limitSeconds) * 100.0) / 100.0;
 }
 
 const QStringList &LibraryStore::qualityChoices()

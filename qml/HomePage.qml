@@ -12,7 +12,7 @@ FocusScope {
     readonly property int rowPageJump: 3
     readonly property int rowCacheBuffer: Theme.cardFootprintHeight + Theme.space5 + Theme.space3 + Theme.space2
     readonly property var localRowKeys: ["continueWatching", "favorites", "history"]
-    readonly property bool scrolled: rowList.contentY - rowList.originY > Theme.space2
+    readonly property bool scrolled: rowList.headerItem !== null && rowList.contentY - rowList.headerItem.y > Theme.space2
     readonly property var heroBanner: rowList.headerItem
     readonly property bool homeFailed: {
         const rows = library.homeRows || []
@@ -77,7 +77,11 @@ FocusScope {
             return
         }
         rowList.currentIndex = Math.max(0, Math.min(rowKeysModel.count - 1, index))
-        rowList.positionViewAtIndex(rowList.currentIndex, ListView.Contain)
+        if (rowList.currentIndex === 0) {
+            rowList.positionViewAtBeginning()
+        } else {
+            rowList.positionViewAtIndex(rowList.currentIndex, ListView.Contain)
+        }
         const visibleTop = rowList.currentItem.y - Theme.navHeight - Theme.space2
         if (visibleTop < rowList.contentY)
             rowList.contentY = Math.max(rowList.originY, visibleTop)

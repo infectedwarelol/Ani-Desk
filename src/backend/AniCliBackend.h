@@ -37,6 +37,7 @@ struct AniCliOptions
     QString quality;
     bool skipIntro = false;
     double startSeconds = 0.0;
+    double subtitleDelaySeconds = 0.0;
 };
 
 class AniCliBackend final : public QObject
@@ -57,6 +58,7 @@ signals:
     void episodesCompleted(const QStringList &episodes);
     void playbackStarted();
     void playbackEnded(double positionSeconds, double durationSeconds);
+    void subtitleDelayChanged(double subtitleDelaySeconds);
     void failed(const AniCliError &error);
 
 private:

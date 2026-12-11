@@ -10,6 +10,7 @@ struct LibrarySettings
     QString mode = QStringLiteral("sub");
     QString quality = QStringLiteral("best");
     bool skipIntro = false;
+    double subtitleDelaySeconds = 0.0;
 };
 
 class LibraryStore final
@@ -25,6 +26,7 @@ public:
     static LibrarySettings settings();
     static void saveSettings(const LibrarySettings &current);
     static const QStringList &qualityChoices();
+    static double clampSubtitleDelay(double seconds);
 
     static QVariantMap findEpisodeEntry(const QVariantList &entries, const QString &title, const QString &episode);
     static QVariantList withoutTitle(const QVariantList &entries, const QString &title);

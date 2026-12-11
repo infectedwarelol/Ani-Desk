@@ -8,6 +8,7 @@ namespace
 constexpr qsizetype MaximumBufferedBytes = 1024 * 1024;
 const QByteArray observeTimePosition = QByteArrayLiteral("{\"command\":[\"observe_property\",1,\"time-pos\"]}\n");
 const QByteArray observeDuration = QByteArrayLiteral("{\"command\":[\"observe_property\",2,\"duration\"]}\n");
+const QByteArray observeSubtitleDelay = QByteArrayLiteral("{\"command\":[\"observe_property\",3,\"sub-delay\"]}\n");
 }
 
 MpvIpcWatcher::MpvIpcWatcher(QObject *parent)
@@ -16,6 +17,7 @@ MpvIpcWatcher::MpvIpcWatcher(QObject *parent)
     connect(&m_socket, &QLocalSocket::connected, this, [this]() {
         m_socket.write(observeTimePosition);
         m_socket.write(observeDuration);
+        m_socket.write(observeSubtitleDelay);
     });
     connect(&m_socket, &QLocalSocket::readyRead, this, &MpvIpcWatcher::handleReadyRead);
 }
@@ -33,6 +35,16 @@ double MpvIpcWatcher::positionSeconds() const
 double MpvIpcWatcher::durationSeconds() const
 {
     return m_durationSeconds;
+}
+
+bool MpvIpcWatcher::hasSubtitleDelay() const
+{
+    return m_hasSubtitleDelay;
+}
+
+double MpvIpcWatcher::subtitleDelaySeconds() const
+{
+    return m_subtitleDelaySeconds;
 }
 
 void MpvIpcWatcher::handleReadyRead()
@@ -65,5 +77,8 @@ void MpvIpcWatcher::processLine(const QByteArray &line)
         m_positionSeconds = value.toDouble();
     } else if (propertyName == QLatin1String("duration")) {
         m_durationSeconds = value.toDouble();
+    } else if (propertyName == QLatin1String("sub-delay")) {
+        m_subtitleDelaySeconds = value.toDouble();
+        m_hasSubtitleDelay = true;
     }
 }

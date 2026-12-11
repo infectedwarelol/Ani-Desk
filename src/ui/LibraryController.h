@@ -27,6 +27,7 @@ class LibraryController final : public QObject
     Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY settingsChanged)
     Q_PROPERTY(QString quality READ quality WRITE setQuality NOTIFY settingsChanged)
     Q_PROPERTY(bool skipIntro READ skipIntro WRITE setSkipIntro NOTIFY settingsChanged)
+    Q_PROPERTY(double subtitleDelay READ subtitleDelay WRITE setSubtitleDelay NOTIFY settingsChanged)
     Q_PROPERTY(bool playing READ playing NOTIFY playingChanged)
 
 public:
@@ -43,11 +44,13 @@ public:
     QString mode() const;
     QString quality() const;
     bool skipIntro() const;
+    double subtitleDelay() const;
     bool playing() const;
 
     void setMode(const QString &mode);
     void setQuality(const QString &quality);
     void setSkipIntro(bool skipIntro);
+    void setSubtitleDelay(double seconds);
 
     Q_INVOKABLE void search(const QString &query);
     Q_INVOKABLE void openShow(const QVariantMap &show);
@@ -114,6 +117,7 @@ private:
     QString m_mode;
     QString m_quality;
     bool m_skipIntro = false;
+    double m_subtitleDelay = 0.0;
 
     bool m_busy = false;
     QString m_busyMessage;
