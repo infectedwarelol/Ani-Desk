@@ -14,7 +14,7 @@ Popup {
     modal: true
     focus: true
     width: 640
-    padding: 24
+    padding: Theme.space3
 
     onOpened: showDetails = false
 
@@ -25,14 +25,14 @@ Popup {
 
     Column {
         width: panel.width - panel.leftPadding - panel.rightPadding
-        spacing: 16
+        spacing: Theme.space2
 
         Text {
             width: parent.width
             text: panel.errorInfo.title || "Error"
             color: Theme.primaryText
-            font.pixelSize: 24
-            font.bold: true
+            font.pixelSize: Theme.fontHeading
+            font.weight: Theme.weightStrong
             wrapMode: Text.WordWrap
         }
 
@@ -40,12 +40,12 @@ Popup {
             width: parent.width
             text: panel.errorInfo.message || ""
             color: Theme.muted
-            font.pixelSize: 16
+            font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
 
         Row {
-            spacing: 12
+            spacing: Theme.space2
 
             Button {
                 id: detailsButton
@@ -63,7 +63,7 @@ Popup {
 
         ScrollView {
             width: parent.width
-            height: 220
+            height: 224
             visible: panel.showDetails
 
             TextArea {
@@ -72,7 +72,7 @@ Popup {
                 text: panel.errorInfo.stderr || ""
                 wrapMode: TextEdit.NoWrap
                 font.family: Theme.monospaceFamily
-                font.pixelSize: 13
+                font.pixelSize: Theme.fontCaption
                 color: Theme.primaryText
                 background: Rectangle {
                     color: Theme.background
@@ -82,7 +82,7 @@ Popup {
         }
 
         Row {
-            spacing: 12
+            spacing: Theme.space2
 
             Button {
                 id: dependencyButton

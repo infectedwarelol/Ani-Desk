@@ -89,7 +89,7 @@ ApplicationWindow {
         id: busyOverlay
 
         anchors.fill: parent
-        color: "#CC0E0F13"
+        color: Theme.scrim
         visible: library.busy
         z: 100
 
@@ -106,7 +106,7 @@ ApplicationWindow {
 
         Column {
             anchors.centerIn: parent
-            spacing: 18
+            spacing: Theme.space2
 
             BusyIndicator {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -117,7 +117,7 @@ ApplicationWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: library.busyMessage
                 color: Theme.primaryText
-                font.pixelSize: 18
+                font.pixelSize: Theme.fontTitle
             }
 
             Button {
@@ -157,8 +157,8 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         modal: true
         focus: true
-        width: 460
-        padding: 24
+        width: 464
+        padding: Theme.space3
         height: settingsColumn.implicitHeight + topPadding + bottomPadding
 
         onOpened: modeBox.forceActiveFocus()
@@ -172,30 +172,32 @@ ApplicationWindow {
             id: settingsColumn
 
             width: settingsPopup.width - settingsPopup.leftPadding - settingsPopup.rightPadding
-            spacing: 22
+            spacing: Theme.space3
 
             Text {
                 text: "Settings"
                 color: Theme.primaryText
-                font.pixelSize: 24
-                font.bold: true
+                font.pixelSize: Theme.fontHeading
+                font.weight: Theme.weightStrong
             }
 
-            Row {
-                spacing: 16
+            Grid {
+                columns: 2
+                columnSpacing: Theme.space2
+                rowSpacing: Theme.space2
+                verticalItemAlignment: Grid.AlignVCenter
 
                 Text {
-                    width: 150
+                    width: 160
                     text: "Audio mode"
                     color: Theme.primaryText
-                    font.pixelSize: 16
-                    topPadding: 10
+                    font.pixelSize: Theme.fontBody
                 }
 
                 ComboBox {
                     id: modeBox
 
-                    width: 220
+                    width: 224
                     model: ["sub", "dub"]
                     currentIndex: model.indexOf(library.mode)
                     activeFocusOnTab: true
@@ -205,23 +207,18 @@ ApplicationWindow {
                         active: modeBox.activeFocus
                     }
                 }
-            }
-
-            Row {
-                spacing: 16
 
                 Text {
-                    width: 150
+                    width: 160
                     text: "Quality"
                     color: Theme.primaryText
-                    font.pixelSize: 16
-                    topPadding: 10
+                    font.pixelSize: Theme.fontBody
                 }
 
                 ComboBox {
                     id: qualityBox
 
-                    width: 220
+                    width: 224
                     model: ["best", "1080p", "720p", "480p", "worst"]
                     currentIndex: model.indexOf(library.quality)
                     activeFocusOnTab: true
@@ -231,17 +228,12 @@ ApplicationWindow {
                         active: qualityBox.activeFocus
                     }
                 }
-            }
-
-            Row {
-                spacing: 16
 
                 Text {
-                    width: 150
+                    width: 160
                     text: "Skip intro"
                     color: Theme.primaryText
-                    font.pixelSize: 16
-                    topPadding: 10
+                    font.pixelSize: Theme.fontBody
                 }
 
                 Switch {
@@ -271,5 +263,11 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.BackButton
+        onClicked: window.goBack()
     }
 }

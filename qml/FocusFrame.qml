@@ -8,7 +8,7 @@ Rectangle {
     color: "transparent"
     border.width: Theme.focusWidth
     border.color: Theme.accent
-    radius: Theme.radius + Theme.focusWidth
+    radius: Theme.radius
     visible: active
     z: 10
 }

@@ -4,11 +4,15 @@ import QtQuick.Controls
 FocusScope {
     id: hero
 
-    property var show: ({})
+    property var shows: []
+    property int currentIndex: 0
+    readonly property int slideCount: Math.min(Theme.heroSlideCount, shows.length)
+    readonly property var show: slideCount > 0 ? shows[Math.min(currentIndex, slideCount - 1)] : ({})
     readonly property bool hasShow: show.title !== undefined && show.title !== ""
     readonly property string synopsis: Theme.plainText(show.description)
     readonly property string metaLine: Theme.metaLine(show)
     readonly property bool favorite: isFavoriteShow(library.favorites)
+    readonly property bool paused: heroHover.hovered || hero.activeFocus
 
     signal playRequested(var show)
     signal detailsRequested(var show)
@@ -22,13 +26,29 @@ FocusScope {
         playButton.forceActiveFocus()
     }
 
-    implicitHeight: hasShow ? 500 : 0
+    function showSlide(index) {
+        hero.currentIndex = index
+    }
+
+    implicitHeight: hasShow ? Theme.heroHeight : 0
     height: implicitHeight
     visible: hasShow
+    clip: true
 
     Keys.onDownPressed: function (event) {
         hero.downRequested()
         event.accepted = true
+    }
+
+    HoverHandler {
+        id: heroHover
+    }
+
+    Timer {
+        interval: Theme.heroRotationInterval
+        repeat: true
+        running: hero.slideCount > 1 && !hero.paused
+        onTriggered: hero.currentIndex = (hero.currentIndex + 1) % hero.slideCount
     }
 
     Rectangle {
@@ -36,14 +56,24 @@ FocusScope {
         color: Theme.surface
     }
 
-    Image {
-        id: banner
+    Repeater {
+        model: hero.slideCount
 
-        anchors.fill: parent
-        source: Theme.imageSource(hero.show.bannerUrl)
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        visible: status === Image.Ready
+        Image {
+            required property int index
+
+            anchors.fill: parent
+            source: Theme.imageSource(hero.shows[index].bannerUrl)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            opacity: index === hero.currentIndex ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.durationCrossfade
+                }
+            }
+        }
     }
 
     Rectangle {
@@ -75,16 +105,16 @@ FocusScope {
         anchors.left: parent.left
         anchors.leftMargin: Theme.pageMargin
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 48
+        anchors.bottomMargin: Theme.space6
         width: Math.min(hero.width * 0.46, 560)
-        spacing: 14
+        spacing: Theme.space2
 
         Text {
             width: parent.width
             text: hero.show.title || ""
             color: Theme.primaryText
-            font.pixelSize: 42
-            font.bold: true
+            font.pixelSize: Theme.fontDisplay
+            font.weight: Theme.weightStrong
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -94,7 +124,7 @@ FocusScope {
             width: parent.width
             text: hero.metaLine
             color: Theme.muted
-            font.pixelSize: 15
+            font.pixelSize: Theme.fontLabel
             elide: Text.ElideRight
         }
 
@@ -103,15 +133,15 @@ FocusScope {
             text: hero.synopsis
             color: Theme.primaryText
             opacity: 0.85
-            font.pixelSize: 16
+            font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
             maximumLineCount: 3
             elide: Text.ElideRight
         }
 
         Row {
-            spacing: 12
-            topPadding: 8
+            spacing: Theme.space2
+            topPadding: Theme.space1
 
             Button {
                 id: playButton
@@ -150,6 +180,45 @@ FocusScope {
 
                 FocusFrame {
                     active: favoriteButton.activeFocus
+                }
+            }
+        }
+
+        Row {
+            id: slideDots
+
+            spacing: Theme.space1
+            topPadding: Theme.space3
+            visible: hero.slideCount > 1
+
+            Repeater {
+                model: hero.slideCount
+
+                Item {
+                    id: dot
+
+                    required property int index
+
+                    width: 24
+                    height: 16
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: hero.showSlide(dot.index)
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: Theme.progressHeight
+                        color: dot.index === hero.currentIndex ? Theme.primaryText : Theme.progressTrack
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: hero.showSlide(dot.index)
+                    }
+
+                    FocusFrame {
+                        active: dot.activeFocus
+                    }
                 }
             }
         }
