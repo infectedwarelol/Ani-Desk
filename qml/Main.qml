@@ -12,6 +12,9 @@ ApplicationWindow {
     visible: true
     title: "Ani-Desk"
     color: Theme.background
+    flags: Qt.Window | Qt.FramelessWindowHint
+
+    readonly property int resizeBorder: Theme.space1
 
     palette.window: Theme.background
     palette.windowText: Theme.primaryText
@@ -160,6 +163,92 @@ ApplicationWindow {
     }
 
     Item {
+        id: windowDragArea
+
+        z: 19
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: Theme.navHeight
+
+        DragHandler {
+            target: null
+            onActiveChanged: {
+                if (active) {
+                    window.startSystemMove()
+                }
+            }
+        }
+
+        TapHandler {
+            onDoubleTapped: windowControls.toggleMaximized()
+        }
+    }
+
+    WindowControls {
+        id: windowControls
+
+        z: 30
+        targetWindow: window
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.space2
+        anchors.top: parent.top
+        anchors.topMargin: (Theme.navHeight - Theme.controlHeight) / 2
+    }
+
+    Shortcut {
+        sequence: "F11"
+        onActivated: windowControls.toggleFullScreen()
+    }
+
+    Repeater {
+        model: [
+            { edges: Qt.LeftEdge, cursor: Qt.SizeHorCursor },
+            { edges: Qt.RightEdge, cursor: Qt.SizeHorCursor },
+            { edges: Qt.TopEdge, cursor: Qt.SizeVerCursor },
+            { edges: Qt.BottomEdge, cursor: Qt.SizeVerCursor },
+            { edges: Qt.LeftEdge | Qt.TopEdge, cursor: Qt.SizeFDiagCursor },
+            { edges: Qt.RightEdge | Qt.BottomEdge, cursor: Qt.SizeFDiagCursor },
+            { edges: Qt.RightEdge | Qt.TopEdge, cursor: Qt.SizeBDiagCursor },
+            { edges: Qt.LeftEdge | Qt.BottomEdge, cursor: Qt.SizeBDiagCursor }
+        ]
+
+        delegate: Item {
+            id: resizeHandle
+
+            required property var modelData
+
+            readonly property bool onLeft: (modelData.edges & Qt.LeftEdge) !== 0
+            readonly property bool onRight: (modelData.edges & Qt.RightEdge) !== 0
+            readonly property bool onTop: (modelData.edges & Qt.TopEdge) !== 0
+            readonly property bool onBottom: (modelData.edges & Qt.BottomEdge) !== 0
+            readonly property bool horizontalOnly: !onTop && !onBottom
+            readonly property bool verticalOnly: !onLeft && !onRight
+            readonly property int cornerSize: window.resizeBorder * 2
+
+            z: 40
+            visible: window.visibility === Window.Windowed
+            x: onRight ? window.width - width : 0
+            y: onBottom ? window.height - height : 0
+            width: verticalOnly ? window.width : (horizontalOnly ? window.resizeBorder : cornerSize)
+            height: horizontalOnly ? window.height : (verticalOnly ? window.resizeBorder : cornerSize)
+
+            HoverHandler {
+                cursorShape: resizeHandle.modelData.cursor
+            }
+
+            DragHandler {
+                target: null
+                onActiveChanged: {
+                    if (active) {
+                        window.startSystemResize(resizeHandle.modelData.edges)
+                    }
+                }
+            }
+        }
+    }
+
+    Item {
         id: navBar
 
         z: 20
@@ -179,15 +268,6 @@ ApplicationWindow {
             anchors.leftMargin: Theme.pageMargin
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space4
-
-            Text {
-                height: Theme.navHeight
-                verticalAlignment: Text.AlignVCenter
-                text: "Ani-Desk"
-                color: Theme.primaryText
-                font.pixelSize: Theme.fontTitle
-                font.weight: Theme.weightStrong
-            }
 
             Repeater {
                 id: navRepeater
