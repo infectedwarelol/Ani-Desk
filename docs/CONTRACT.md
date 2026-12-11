@@ -76,3 +76,20 @@ All runs: env `ANI_CLI_MENU=<menu-capture.sh>`, `ANI_CLI_HIST_DIR=$XDG_STATE_HOM
 - Play: `ani-cli -S <index> -e <ep> --no-detach --exit-after-play [--dub] [-q <q>] [--skip] <query>` with `ANI_CLI_PLAYER_FLAGS="--input-ipc-server=<sock> [--start=<sec>]"`. Exit code = mpv exit code. 0 and 4 are normal quits.
 - Errors on stderr via die(): “Program X not found” → missingDependency; “No results found!” → noResults; “Connection error”, “Blocked by cloudflare”, “Request failed” → network; “No sources found”, “Episode not released”, “Invalid episode” → parseFailure.
 - Timeouts: search 40 s, episodes 40 s, play until the mpv socket appears 60 s, then none.
+
+## Additions (UI round 2)
+
+### Source layout
+`src/backend/` (ProcessRunner, AniCliBackend, menu-capture.sh), `src/metadata/` (AniListClient, AniListQueries), `src/storage/` (Storage), `src/system/` (DependencyChecker, OsRelease), `src/input/` (GamepadInput, MpvIpcWatcher stays in backend), `src/ui/` (LibraryController split into LibraryController + PlaybackSession / HomeCatalog as needed, ImageCacheProvider), `src/main.cpp`. Files over ~400 lines are split. Include order: own header, project headers, Qt headers, system headers, each block alphabetical.
+
+### Home categories
+`LibraryController`:
+- `Q_PROPERTY(QVariantList homeRows READ homeRows NOTIFY homeRowsChanged)`: ordered list of `{ key, title, kind, items, loading, loaded }`. `kind` is `"progress"` for continue watching, else `"poster"`. Keys in order: `continueWatching`, `favorites`, `trending`, `popularSeason`, `airingNow`, `topRated`, `upcoming`, `genre:Action`, `genre:Romance`, `genre:Comedy`, `genre:Fantasy`, `genre:Slice of Life`, `genre:Sci-Fi`, `history`. Local rows (continueWatching, favorites, history) are always `loaded: true`.
+- `Q_INVOKABLE void loadHomeRow(QString key)`: fetches an AniList row once (no-op when loaded or loading). QML calls it when a row delegate becomes visible (lazy load).
+- `trending` property stays (hero uses the first 5).
+AniList queries (perPage 20, type ANIME, isAdult false): popularSeason `sort: POPULARITY_DESC, season, seasonYear` (current); airingNow `status: RELEASING, sort: POPULARITY_DESC`; topRated `sort: SCORE_DESC`; upcoming `season, seasonYear` of next season, `sort: POPULARITY_DESC`; genre rows `genre: "<name>", sort: POPULARITY_DESC`.
+Show maps also carry `genres` (string list) and `format` string.
+
+### Episode metadata
+- `signal episodeDetailsLoaded(QString title, QVariantList details)`: one entry per ani-cli episode, in ani-cli order: `{ episode, number (real), title, thumbnailUrl }`. Emitted after `episodesLoaded`, once AniList `Media(id) { streamingEpisodes { title thumbnail } }` answers (or with empty title/thumbnail on failure). Matching: parse “Episode N” from the AniList title (`/Episode\s+(\d+(\.\d+)?)/i`), else use list position + 1; the text after “ - ” is the episode title.
+- The ani-cli episode list decides what is playable; AniList only decorates.
