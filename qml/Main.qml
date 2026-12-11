@@ -181,6 +181,8 @@ ApplicationWindow {
             spacing: Theme.space4
 
             Text {
+                height: Theme.navHeight
+                verticalAlignment: Text.AlignVCenter
                 text: "Ani-Desk"
                 color: Theme.primaryText
                 font.pixelSize: Theme.fontTitle
@@ -259,34 +261,41 @@ ApplicationWindow {
         }
     }
 
-    Row {
-        id: keyHintStrip
+    Rectangle {
+        id: keyHintBar
 
         z: 6
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.rightMargin: Theme.space3
-        anchors.bottomMargin: Theme.space2
-        spacing: Theme.space1
+        width: keyHintStrip.implicitWidth + 2 * Theme.space2
+        height: Theme.chipHeight + 2 * Theme.space1
+        color: Theme.background
 
-        Repeater {
-            model: window.keyHints()
+        Row {
+            id: keyHintStrip
 
-            delegate: Rectangle {
-                required property string modelData
+            anchors.centerIn: parent
+            spacing: Theme.space1
 
-                width: hintText.implicitWidth + 2 * Theme.space1
-                height: Theme.chipHeight
-                radius: Theme.radius
-                color: Theme.surface
+            Repeater {
+                model: window.keyHints()
 
-                Text {
-                    id: hintText
+                delegate: Rectangle {
+                    required property string modelData
 
-                    anchors.centerIn: parent
-                    text: parent.modelData
-                    color: Theme.muted
-                    font.pixelSize: Theme.fontCaption
+                    width: hintText.implicitWidth + 2 * Theme.space1
+                    height: Theme.chipHeight
+                    radius: Theme.radius
+                    color: Theme.surface
+
+                    Text {
+                        id: hintText
+
+                        anchors.centerIn: parent
+                        text: parent.modelData
+                        color: Theme.muted
+                        font.pixelSize: Theme.fontCaption
+                    }
                 }
             }
         }

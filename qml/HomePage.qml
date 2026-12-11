@@ -78,6 +78,9 @@ FocusScope {
         }
         rowList.currentIndex = Math.max(0, Math.min(rowKeysModel.count - 1, index))
         rowList.positionViewAtIndex(rowList.currentIndex, ListView.Contain)
+        const visibleTop = rowList.currentItem.y - Theme.navHeight - Theme.space2
+        if (visibleTop < rowList.contentY)
+            rowList.contentY = Math.max(rowList.originY, visibleTop)
         rowList.currentItem.forceActiveFocus()
     }
 
