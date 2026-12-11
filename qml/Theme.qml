@@ -8,6 +8,7 @@ QtObject {
     readonly property color surfaceRaised: "#222530"
     readonly property color accent: "#2BD4B4"
     readonly property color secondary: "#FFB547"
+    readonly property color danger: "#E5484D"
     readonly property color primaryText: "#F2F3F5"
     readonly property color muted: "#9AA0AA"
     readonly property color progressTrack: "#303440"

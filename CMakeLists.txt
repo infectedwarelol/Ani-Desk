@@ -66,6 +66,7 @@ qt_add_qml_module(Ani-Desk
         qml/DependencyPage.qml
         qml/ErrorPanel.qml
         qml/FocusFrame.qml
+        qml/WindowControls.qml
         qml/MyListPage.qml
 )
 
