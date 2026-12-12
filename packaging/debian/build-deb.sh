@@ -2,7 +2,7 @@
 set -euo pipefail
 
 readonly package_name="ani-desk"
-readonly version="0.1.0"
+readonly version="0.2.0"
 
 script_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repository_root="$(cd "${script_directory}/../.." && pwd)"
