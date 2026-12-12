@@ -18,10 +18,10 @@ Ani-Desk is a streaming-style desktop app for [ani-cli](https://github.com/pysta
 
 ### Arch Linux
 
-Download `ani-desk-0.1.0-1-x86_64.pkg.tar.zst` from the [latest release](https://github.com/infectedwarelol/Ani-Desk/releases/latest), then install it with ani-cli from the AUR:
+Download `ani-desk-0.2.0-1-x86_64.pkg.tar.zst` from the [latest release](https://github.com/infectedwarelol/Ani-Desk/releases/latest), then install it with ani-cli from the AUR:
 
 ```bash
-sudo pacman -U ani-desk-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ani-desk-0.2.0-1-x86_64.pkg.tar.zst
 yay -S ani-cli
 ```
 
@@ -35,10 +35,10 @@ makepkg -si
 
 ### Debian and Ubuntu
 
-Download `ani-desk_0.1.0_amd64.deb` from the [latest release](https://github.com/infectedwarelol/Ani-Desk/releases/latest), then:
+Download `ani-desk_0.2.0_amd64.deb` from the [latest release](https://github.com/infectedwarelol/Ani-Desk/releases/latest), then:
 
 ```bash
-sudo apt install ./ani-desk_0.1.0_amd64.deb
+sudo apt install ./ani-desk_0.2.0_amd64.deb
 ```
 
 Install ani-cli from its [install guide](https://github.com/pystardust/ani-cli#install), since most Debian and Ubuntu versions don't package it.
@@ -49,7 +49,7 @@ Or build the `.deb` yourself:
 git clone https://github.com/infectedwarelol/Ani-Desk.git ~/Ani-Desk
 cd ~/Ani-Desk
 packaging/debian/build-deb.sh
-sudo apt install ./dist/ani-desk_0.1.0_amd64.deb
+sudo apt install ./dist/ani-desk_0.2.0_amd64.deb
 ```
 
 ### Any other distro
