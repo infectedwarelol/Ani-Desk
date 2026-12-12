@@ -3,6 +3,7 @@
 #include "metadata/AniListQueries.h"
 #include "storage/Storage.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkReply>
@@ -53,6 +54,13 @@ void AniListClient::searchMedia(const QString &title)
 
 void AniListClient::fetchPage(const QString &key, const QString &mediaArguments)
 {
+    if (key == QLatin1String("latestEpisodes")) {
+        const QJsonObject variables{{QStringLiteral("now"), static_cast<qint64>(QDateTime::currentSecsSinceEpoch())}};
+        sendGraphQl(AniListQueries::latestEpisodesQuery(), variables, [this, key](const QJsonObject &data, bool succeeded) {
+            emit pageFetched(key, succeeded ? AniListQueries::showsFromAiringSchedules(data) : QVariantList());
+        });
+        return;
+    }
     sendGraphQl(AniListQueries::pageQuery(mediaArguments), QJsonObject(), [this, key](const QJsonObject &data, bool succeeded) {
         emit pageFetched(key, succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
     });

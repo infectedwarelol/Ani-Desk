@@ -2,6 +2,7 @@
 
 #include <QDate>
 #include <QJsonArray>
+#include <QSet>
 #include <QStringList>
 
 namespace
@@ -77,6 +78,12 @@ QString suggestionSearch(bool newestFirst)
     const QString sort = newestFirst ? QStringLiteral("[START_DATE_DESC, SEARCH_MATCH]") : QStringLiteral("SEARCH_MATCH");
     return QStringLiteral("query ($search: String) { Page(perPage: %1) { media(search: $search, type: ANIME, isAdult: false, sort: %2) { %3 } } }")
         .arg(QString::number(PageSize), sort, mediaFields);
+}
+
+QString latestEpisodesQuery()
+{
+    return QStringLiteral("query ($now: Int) { Page(perPage: 50) { airingSchedules(airingAt_lesser: $now, sort: TIME_DESC) { episode media { isAdult %1 } } } }")
+        .arg(mediaFields);
 }
 
 QString streamingEpisodesQuery()
@@ -173,6 +180,26 @@ QVariantMap showFromMedia(const QJsonObject &media)
     show.insert(QStringLiteral("genres"), genres);
     show.insert(QStringLiteral("format"), media.value(QStringLiteral("format")).toString());
     return show;
+}
+
+QVariantList showsFromAiringSchedules(const QJsonObject &data)
+{
+    QVariantList shows;
+    QSet<int> seenIds;
+    const QJsonArray schedules = data.value(QStringLiteral("Page")).toObject().value(QStringLiteral("airingSchedules")).toArray();
+    for (const QJsonValue &entry : schedules) {
+        const QJsonObject media = entry.toObject().value(QStringLiteral("media")).toObject();
+        const int id = media.value(QStringLiteral("id")).toInt();
+        if (media.isEmpty() || media.value(QStringLiteral("isAdult")).toBool() || seenIds.contains(id)) {
+            continue;
+        }
+        seenIds.insert(id);
+        shows.append(showFromMedia(media));
+        if (shows.size() >= PageSize) {
+            break;
+        }
+    }
+    return shows;
 }
 
 QVariantList showsFromPage(const QJsonObject &data)

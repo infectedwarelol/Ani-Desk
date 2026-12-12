@@ -53,6 +53,7 @@ HomeCatalog::HomeCatalog(AniListClient &anilist, QObject *parent)
     m_rows.append(localRow(continueWatchingKey, QStringLiteral("Continue watching"), QStringLiteral("progress")));
     m_rows.append(localRow(favoritesKey, QStringLiteral("My list")));
     m_rows.append(remoteRow(trendingRowKey, QStringLiteral("Trending now")));
+    m_rows.append(remoteRow(QStringLiteral("latestEpisodes"), QStringLiteral("Latest episodes")));
     m_rows.append(remoteRow(popularSeasonRowKey, QStringLiteral("Popular this season")));
     m_rows.append(remoteRow(QStringLiteral("airingNow"), QStringLiteral("Airing now")));
     m_rows.append(remoteRow(QStringLiteral("topRated"), QStringLiteral("Top rated of all time")));
