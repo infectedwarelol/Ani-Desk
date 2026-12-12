@@ -2,8 +2,11 @@
 
 #include <QDate>
 #include <QJsonArray>
+#include <QList>
 #include <QSet>
 #include <QStringList>
+
+#include <algorithm>
 
 namespace
 {
@@ -78,6 +81,12 @@ QString suggestionSearch(bool newestFirst)
     const QString sort = newestFirst ? QStringLiteral("[START_DATE_DESC, SEARCH_MATCH]") : QStringLiteral("SEARCH_MATCH");
     return QStringLiteral("query ($search: String) { Page(perPage: %1) { media(search: $search, type: ANIME, isAdult: false, sort: %2) { %3 } } }")
         .arg(QString::number(PageSize), sort, mediaFields);
+}
+
+QString relatedSeriesQuery()
+{
+    const QString relationFields = QStringLiteral("relationType node { type isAdult %1 relations { edges { relationType node { type isAdult %1 } } } }").arg(mediaFields);
+    return QStringLiteral("query ($id: Int) { Media(id: $id) { id relations { edges { %1 } } } }").arg(relationFields);
 }
 
 QString latestEpisodesQuery()
@@ -180,6 +189,47 @@ QVariantMap showFromMedia(const QJsonObject &media)
     show.insert(QStringLiteral("genres"), genres);
     show.insert(QStringLiteral("format"), media.value(QStringLiteral("format")).toString());
     return show;
+}
+
+QVariantList relatedSeriesFromMedia(const QJsonObject &data)
+{
+    static const QSet<QString> followedRelations{QStringLiteral("PREQUEL"), QStringLiteral("SEQUEL"), QStringLiteral("PARENT")};
+    static const QSet<QString> seriesFormats{QStringLiteral("TV"), QStringLiteral("TV_SHORT"), QStringLiteral("ONA")};
+
+    const QJsonObject root = data.value(QStringLiteral("Media")).toObject();
+    QSet<int> seenIds{root.value(QStringLiteral("id")).toInt()};
+    QList<QVariantMap> shows;
+
+    const auto collect = [&](const QJsonArray &edges, auto &&self) -> void {
+        for (const QJsonValue &edgeValue : edges) {
+            const QJsonObject edge = edgeValue.toObject();
+            if (!followedRelations.contains(edge.value(QStringLiteral("relationType")).toString())) {
+                continue;
+            }
+            const QJsonObject node = edge.value(QStringLiteral("node")).toObject();
+            const int id = node.value(QStringLiteral("id")).toInt();
+            if (node.value(QStringLiteral("type")).toString() != QLatin1String("ANIME") || node.value(QStringLiteral("isAdult")).toBool()
+                || id <= 0 || seenIds.contains(id)) {
+                continue;
+            }
+            seenIds.insert(id);
+            if (seriesFormats.contains(node.value(QStringLiteral("format")).toString())) {
+                shows.append(showFromMedia(node));
+            }
+            self(node.value(QStringLiteral("relations")).toObject().value(QStringLiteral("edges")).toArray(), self);
+        }
+    };
+    collect(root.value(QStringLiteral("relations")).toObject().value(QStringLiteral("edges")).toArray(), collect);
+
+    std::stable_sort(shows.begin(), shows.end(), [](const QVariantMap &left, const QVariantMap &right) {
+        return left.value(QStringLiteral("year")).toInt() > right.value(QStringLiteral("year")).toInt();
+    });
+    QVariantList result;
+    result.reserve(shows.size());
+    for (const QVariantMap &show : shows) {
+        result.append(show);
+    }
+    return result;
 }
 
 QVariantList showsFromAiringSchedules(const QJsonObject &data)

@@ -12,6 +12,25 @@ FocusScope {
     property bool autoPlay: false
     property var episodes: []
     property var episodeDetails: []
+    property var relatedSeries: []
+    property int relatedRequestedId: 0
+
+    function requestRelatedSeries() {
+        const id = detail.show.anilistId || 0
+        if (id > 0 && id !== relatedRequestedId) {
+            relatedRequestedId = id
+            library.loadRelatedSeries(id)
+        }
+    }
+
+    function focusFirstRelated() {
+        const first = relatedRepeater.itemAt(0)
+        if (first) {
+            first.forceActiveFocus()
+        } else {
+            episodeGrid.activate()
+        }
+    }
 
     readonly property var qualityOptions: ["best", "1080p", "720p", "480p", "worst"]
     readonly property var savedEntry: library.continueWatching.find(entry => entry.title === detail.show.title) || null
@@ -26,7 +45,10 @@ FocusScope {
         return favorites.length >= 0 && library.isFavorite(detail.show.title)
     }
 
-    Component.onCompleted: library.openShow(show)
+    Component.onCompleted: {
+        library.openShow(show)
+        requestRelatedSeries()
+    }
     Component.onDestruction: {
         if (library.busy && !library.playing)
             library.cancel()
@@ -38,6 +60,7 @@ FocusScope {
         function onShowResolved(resolvedShow) {
             if (resolvedShow.query === detail.show.query && resolvedShow.anilistId === detail.show.anilistId) {
                 detail.show = resolvedShow
+                detail.requestRelatedSeries()
             }
         }
 
@@ -52,6 +75,12 @@ FocusScope {
                 if (detail.resumeEpisode !== "") {
                     library.play(detail.show, detail.resumeEpisode)
                 }
+            }
+        }
+
+        function onRelatedSeriesLoaded(anilistId, shows) {
+            if (anilistId === detail.relatedRequestedId) {
+                detail.relatedSeries = shows
             }
         }
 
@@ -216,7 +245,7 @@ FocusScope {
             topPadding: Theme.space1
 
             Keys.onDownPressed: function (event) {
-                episodeGrid.activate()
+                detail.focusFirstRelated()
                 event.accepted = true
             }
 
@@ -275,6 +304,68 @@ FocusScope {
                 }
             }
         }
+
+        Flow {
+            id: relatedFlow
+
+            width: parent.width
+            spacing: Theme.space1
+            visible: detail.relatedSeries.length > 0
+
+            Text {
+                height: Theme.controlHeight
+                text: "More in this series"
+                color: Theme.muted
+                font.pixelSize: Theme.fontLabel
+                verticalAlignment: Text.AlignVCenter
+                rightPadding: Theme.space1
+            }
+
+            Repeater {
+                id: relatedRepeater
+
+                model: detail.relatedSeries
+
+                delegate: Button {
+                    id: relatedButton
+
+                    required property var modelData
+                    required property int index
+
+                    text: modelData.year > 0 ? modelData.title + " (" + modelData.year + ")" : modelData.title
+                    height: Theme.controlHeight
+                    activeFocusOnTab: true
+                    onClicked: Window.window.showDetail(modelData, false)
+                    Keys.onReturnPressed: relatedButton.clicked()
+                    Keys.onLeftPressed: function (event) {
+                        const previous = relatedRepeater.itemAt(relatedButton.index - 1)
+                        if (previous) {
+                            previous.forceActiveFocus()
+                        }
+                        event.accepted = true
+                    }
+                    Keys.onRightPressed: function (event) {
+                        const next = relatedRepeater.itemAt(relatedButton.index + 1)
+                        if (next) {
+                            next.forceActiveFocus()
+                        }
+                        event.accepted = true
+                    }
+                    Keys.onUpPressed: function (event) {
+                        playButton.forceActiveFocus()
+                        event.accepted = true
+                    }
+                    Keys.onDownPressed: function (event) {
+                        episodeGrid.activate()
+                        event.accepted = true
+                    }
+
+                    FocusFrame {
+                        active: relatedButton.activeFocus
+                    }
+                }
+            }
+        }
     }
 
     EpisodeGrid {
@@ -282,7 +373,7 @@ FocusScope {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: posterFrame.bottom
+        anchors.top: infoColumn.height > posterFrame.height ? infoColumn.bottom : posterFrame.bottom
         anchors.topMargin: Theme.space5
         anchors.bottom: parent.bottom
         anchors.leftMargin: Theme.pageMargin

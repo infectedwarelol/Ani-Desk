@@ -67,6 +67,7 @@ public:
     Q_INVOKABLE void loadHomeRow(const QString &key);
     Q_INVOKABLE void suggest(const QString &text, bool newestFirst = false);
     Q_INVOKABLE QVariantMap homeRow(const QString &key) const;
+    Q_INVOKABLE void loadRelatedSeries(int anilistId);
 
 signals:
     void busyChanged();
@@ -83,6 +84,7 @@ signals:
     void searchFinished(const QVariantList &shows);
     void backendFailed(const QVariantMap &error);
     void showResolved(const QVariantMap &show);
+    void relatedSeriesLoaded(int anilistId, const QVariantList &shows);
     void episodesLoaded(const QString &title, const QStringList &episodes);
     void episodeDetailsLoaded(const QString &title, const QVariantList &details);
     void suggestionsReady(const QString &text, const QVariantList &shows);

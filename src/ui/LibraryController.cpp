@@ -68,6 +68,7 @@ LibraryController::LibraryController(QObject *parent)
             emit suggestionsReady(text, shows);
         }
     });
+    connect(&m_anilist, &AniListClient::relatedSeriesFetched, this, &LibraryController::relatedSeriesLoaded);
     connect(&m_home, &HomeCatalog::rowsChanged, this, &LibraryController::homeRowsChanged);
     connect(&m_home, &HomeCatalog::rowChanged, this, [this](const QString &key) {
         emit homeRowChanged(key);
@@ -315,6 +316,13 @@ void LibraryController::refreshHome()
 void LibraryController::loadHomeRow(const QString &key)
 {
     m_home.loadRow(key, false);
+}
+
+void LibraryController::loadRelatedSeries(int anilistId)
+{
+    if (anilistId > 0) {
+        m_anilist.fetchRelatedSeries(anilistId);
+    }
 }
 
 void LibraryController::suggest(const QString &text, bool newestFirst)

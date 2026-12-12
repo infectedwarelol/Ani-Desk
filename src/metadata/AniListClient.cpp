@@ -83,6 +83,14 @@ void AniListClient::fetchStreamingEpisodes(int anilistId)
     });
 }
 
+void AniListClient::fetchRelatedSeries(int anilistId)
+{
+    const QJsonObject variables{{QStringLiteral("id"), anilistId}};
+    sendGraphQl(AniListQueries::relatedSeriesQuery(), variables, [this, anilistId](const QJsonObject &data, bool succeeded) {
+        emit relatedSeriesFetched(anilistId, succeeded ? AniListQueries::relatedSeriesFromMedia(data) : QVariantList());
+    });
+}
+
 void AniListClient::sendGraphQl(const QString &query, const QJsonObject &variables, GraphQlHandler handler)
 {
     QNetworkRequest request{QUrl(endpointUrl)};
