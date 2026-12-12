@@ -18,10 +18,6 @@ set(ANI_DESK_DISCORD_CLIENT_ID "1581089817029115987" CACHE STRING "Discord appli
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 set(AniDeskMenuCaptureScript ${CMAKE_CURRENT_SOURCE_DIR}/src/backend/menu-capture.sh)
-if(WIN32)
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/src/backend/menu-capture.sh ${CMAKE_CURRENT_BINARY_DIR}/menu-capture.sh COPYONLY NEWLINE_STYLE LF)
-    set(AniDeskMenuCaptureScript ${CMAKE_CURRENT_BINARY_DIR}/menu-capture.sh)
-endif()
 
 qt_add_executable(Ani-Desk
     src/main.cpp
