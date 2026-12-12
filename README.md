@@ -127,10 +127,10 @@ The mouse and scroll wheel work everywhere. Hover a row to get the arrows that s
 
 ## What it does
 
-- **Home.** A featured banner that cycles through trending shows, then Continue watching, Trending now, Popular this season, Airing now, Top rated, Upcoming and genre rows. Rows load as you scroll down to them.
-- **Search.** Shows trending titles when the field is empty, then AniList matches as you type. Press Enter to see every source ani-cli finds.
-- **Details.** A big backdrop, the poster, score, year, episode count and synopsis, a Back button, Play or Resume, sub or dub, and quality.
-- **Episodes.** Every episode as a card with its thumbnail and title when AniList has them, and a plain numbered card when it doesn't.
+- **Home.** A featured banner that cycles through trending shows, then Continue watching, Trending now, Latest episodes (shows with an episode that just aired, newest first), Popular this season, Airing now, Top rated, Upcoming and genre rows. Rows load as you scroll down to them.
+- **Search.** Shows trending titles when the field is empty, then AniList matches as you type. The **Newest first** button puts the latest version of a show on top, so the 2011 Hunter x Hunter comes before the 1999 one. Press Enter to see every source ani-cli finds.
+- **Details.** A big backdrop, the poster, score, year, episode count and synopsis, a Back button, Play or Resume, sub or dub, and quality. **More in this series** lists the sequels and prequels, newest first, so Naruto leads straight to Shippuden and Boruto.
+- **Episodes.** Every episode as a card with its thumbnail and title from AniList, or from [Kitsu](https://kitsu.app) when AniList has none, and a plain numbered card when it doesn't.
 - **Playback.** Plays in mpv through ani-cli. Ani-Desk follows the position and picks up where you stopped next time. If a source's subtitles are early or late, set **Subtitle timing** in Settings, or press `z` and `x` in mpv. Ani-Desk keeps that offset for the next episodes.
 - **Discord status.** While you watch, your Discord profile shows the anime, the episode number and title, the episode's picture, a progress bar, and a **Get Ani-Desk Now!** button that links here. It clears when you stop. It's on by default; turn off **Discord status** in Settings and it disappears at once, no restart needed. If Discord isn't open, Ani-Desk just keeps trying quietly in the background.
 - **My list.** Your saved shows, and Continue watching with a progress bar on each poster.
@@ -197,7 +197,7 @@ rm -rf ~/.local/share/ani-desk ~/.config/ani-desk ~/.cache/ani-desk
 
 ## Credits
 
-Built on [ani-cli](https://github.com/pystardust/ani-cli), [mpv](https://mpv.io), [Qt](https://www.qt.io) and the [AniList API](https://anilist.co). Ani-Desk is not affiliated with any of them.
+Built on [ani-cli](https://github.com/pystardust/ani-cli), [mpv](https://mpv.io), [Qt](https://www.qt.io), the [AniList API](https://anilist.co) and the [Kitsu API](https://kitsu.app). Ani-Desk is not affiliated with any of them.
 
 ## Is this legal?
 
@@ -205,7 +205,7 @@ Yes. Ani-Desk is a front end, not a streaming site, and it is not a copy of one.
 
 - **It hosts nothing.** There are no videos, no subtitles and no copies of anyone's catalogue in this repository or in the app. Ani-Desk has no servers of its own.
 - **It scrapes nothing.** Every search and every stream is done by [ani-cli](https://github.com/pystardust/ani-cli), a separate open source tool you install yourself. Ani-Desk only starts ani-cli, reads its menus and hands the result to mpv, the same way you would by typing the command in a terminal.
-- **The art and descriptions are public metadata.** Posters, banners, synopses, scores and episode thumbnails come from the public [AniList API](https://anilist.co), which exists for apps like this one. They are cached on your own computer only.
+- **The art and descriptions are public metadata.** Posters, banners, synopses, scores and episode thumbnails come from the public [AniList API](https://anilist.co) and [Kitsu API](https://kitsu.app), which exist for apps like this one. They are cached on your own computer only.
 - **It copies no one's look.** The interface is original. It uses a familiar rows-of-posters layout, but no names, logos, artwork or code from any streaming service.
 - **It's open source.** Everything it does is in this repository for anyone to read.
 
