@@ -90,6 +90,18 @@ cmake --install build --prefix "$PWD\dist"
 
 On Linux, every install puts `Ani-Desk` and `ani-desk` on your PATH and adds Ani-Desk to your app menu. If ani-cli, mpv or anything else is missing, Ani-Desk opens on a page that says what's missing and the command to install it for your distro.
 
+## Supported platforms
+
+| Platform | Status |
+| --- | --- |
+| Arch Linux | Stable |
+| CachyOS | Stable |
+| Debian, Ubuntu, Linux Mint, Pop!_OS | Packaged (`.deb`), not tested yet |
+| Fedora, openSUSE, SteamOS | Builds from source, not tested yet |
+| Windows 10 and 11 | Built by CI, not tested yet |
+
+Stable means a full search, browse and play run passed on that system. Details are in [docs/PLATFORMS.md](docs/PLATFORMS.md).
+
 ## Update
 
 Download the new package from the [latest release](https://github.com/infectedwarelol/Ani-Desk/releases/latest) and install it the same way. It replaces the old version; your list and watch history stay.
