@@ -58,7 +58,7 @@ jobs:
         run: cmake --build build
 
       - name: Stage install (windeployqt runs via the CMake install script)
-        run: cmake --install build --prefix staging
+        run: cmake --install build --prefix "${{ github.workspace }}/staging"
 
       - name: Zip staging directory
         shell: pwsh
