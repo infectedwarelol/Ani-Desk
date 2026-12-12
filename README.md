@@ -83,7 +83,7 @@ git clone https://github.com/infectedwarelol/Ani-Desk.git
 cd Ani-Desk
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64
 cmake --build build
-cmake --install build --prefix dist
+cmake --install build --prefix "$PWD\dist"
 ```
 
 `dist\bin\Ani-Desk.exe` has every Qt file it needs next to it. Windows support is new and only built by CI so far, so please open an issue if something doesn't work.
