@@ -8,11 +8,13 @@ FocusScope {
     property string showTitle: ""
     property bool active: false
     property int progressRevision: 0
-    readonly property int cardWidth: 272
+    readonly property int minimumCardWidth: 272
+    readonly property int usableWidth: Math.max(0, width - Theme.space1)
+    readonly property int columns: Math.max(1, Math.floor((usableWidth + Theme.cardSpacing) / (minimumCardWidth + Theme.cardSpacing)))
+    readonly property int cardWidth: Math.max(minimumCardWidth, Math.floor(usableWidth / columns) - Theme.cardSpacing)
     readonly property int thumbnailHeight: Math.round(cardWidth * 9 / 16)
     readonly property int labelHeight: 64
     readonly property int cardHeight: thumbnailHeight + Theme.space1 + labelHeight
-    readonly property int columns: Math.max(1, Math.floor(episodeView.width / episodeView.cellWidth))
 
     signal episodeActivated(string episode)
     signal exitedUp()
