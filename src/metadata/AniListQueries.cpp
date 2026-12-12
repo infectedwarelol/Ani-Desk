@@ -72,10 +72,11 @@ QString pageQuery(const QString &mediaArguments)
         .arg(QString::number(PageSize), mediaArguments, mediaFields);
 }
 
-QString suggestionSearch()
+QString suggestionSearch(bool newestFirst)
 {
-    return QStringLiteral("query ($search: String) { Page(perPage: %1) { media(search: $search, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { %2 } } }")
-        .arg(QString::number(PageSize), mediaFields);
+    const QString sort = newestFirst ? QStringLiteral("[START_DATE_DESC, SEARCH_MATCH]") : QStringLiteral("SEARCH_MATCH");
+    return QStringLiteral("query ($search: String) { Page(perPage: %1) { media(search: $search, type: ANIME, isAdult: false, sort: %2) { %3 } } }")
+        .arg(QString::number(PageSize), sort, mediaFields);
 }
 
 QString streamingEpisodesQuery()

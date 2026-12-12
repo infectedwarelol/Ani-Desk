@@ -65,7 +65,7 @@ public:
     Q_INVOKABLE double episodeProgress(const QString &title, const QString &episode) const;
     Q_INVOKABLE void refreshHome();
     Q_INVOKABLE void loadHomeRow(const QString &key);
-    Q_INVOKABLE void suggest(const QString &text);
+    Q_INVOKABLE void suggest(const QString &text, bool newestFirst = false);
     Q_INVOKABLE QVariantMap homeRow(const QString &key) const;
 
 signals:
@@ -136,6 +136,7 @@ private:
 
     QString m_pendingQuery;
     QString m_latestSuggestionText;
+    bool m_latestSuggestionNewestFirst = false;
     QVariantMap m_pendingShow;
     QString m_pendingEpisode;
 

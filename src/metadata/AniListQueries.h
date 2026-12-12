@@ -10,7 +10,7 @@ namespace AniListQueries
 QString mediaSearch();
 QString pageQuery(const QString &mediaArguments);
 QString streamingEpisodesQuery();
-QString suggestionSearch();
+QString suggestionSearch(bool newestFirst);
 QString trendingArguments();
 QString popularSeasonArguments();
 QString airingNowArguments();

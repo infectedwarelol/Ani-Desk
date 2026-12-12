@@ -14,6 +14,7 @@ FocusScope {
     property bool searching: false
     property bool showingSuggestions: true
     property string suggestionText: ""
+    property bool newestFirst: false
     readonly property int columnCount: Math.max(1, Math.floor(resultsGrid.width / resultsGrid.cellWidth))
     readonly property bool scrolled: resultsGrid.contentY - resultsGrid.originY > 0
     readonly property bool showEmptyHint: !searching && !showingSuggestions && lastQuery.length > 0 && results.length === 0
@@ -48,7 +49,7 @@ FocusScope {
         id: suggestionTimer
 
         interval: searchPage.suggestionDelayMilliseconds
-        onTriggered: library.suggest(queryField.text)
+        onTriggered: library.suggest(queryField.text, searchPage.newestFirst)
     }
 
     Connections {
@@ -126,7 +127,7 @@ FocusScope {
         TextField {
             id: queryField
 
-            width: searchRow.width - searchButton.width - searchRow.spacing
+            width: searchRow.width - searchButton.width - sortButton.width - searchRow.spacing * 2
             height: Theme.controlHeight
             focus: true
             activeFocusOnTab: true
@@ -157,6 +158,27 @@ FocusScope {
                 FocusFrame {
                     active: queryField.activeFocus
                 }
+            }
+        }
+
+        Button {
+            id: sortButton
+
+            text: searchPage.newestFirst ? "Newest first" : "Best match"
+            height: Theme.controlHeight
+            checkable: true
+            checked: searchPage.newestFirst
+            activeFocusOnTab: true
+            Accessible.name: "Sort results: " + text
+            onToggled: {
+                searchPage.newestFirst = checked
+                searchPage.showingSuggestions = true
+                library.suggest(queryField.text, searchPage.newestFirst)
+            }
+            Keys.onReturnPressed: sortButton.toggle()
+
+            FocusFrame {
+                active: sortButton.activeFocus
             }
         }
 

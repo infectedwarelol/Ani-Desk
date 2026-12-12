@@ -63,8 +63,8 @@ LibraryController::LibraryController(QObject *parent)
     connect(&m_episodeMetadata, &EpisodeMetadata::detailsLoaded, this, &LibraryController::handleEpisodeDetailsLoaded);
     connect(&m_artwork, &ArtworkResolver::lookupStarted, this, &LibraryController::handleArtworkLookupStarted);
     connect(&m_artwork, &ArtworkResolver::lookupFinished, this, &LibraryController::handleArtworkLookupFinished);
-    connect(&m_anilist, &AniListClient::suggestionsFetched, this, [this](const QString &text, const QVariantList &shows) {
-        if (text == m_latestSuggestionText) {
+    connect(&m_anilist, &AniListClient::suggestionsFetched, this, [this](const QString &text, bool newestFirst, const QVariantList &shows) {
+        if (text == m_latestSuggestionText && newestFirst == m_latestSuggestionNewestFirst) {
             emit suggestionsReady(text, shows);
         }
     });
@@ -317,15 +317,16 @@ void LibraryController::loadHomeRow(const QString &key)
     m_home.loadRow(key, false);
 }
 
-void LibraryController::suggest(const QString &text)
+void LibraryController::suggest(const QString &text, bool newestFirst)
 {
     const QString trimmed = text.trimmed();
     m_latestSuggestionText = trimmed;
+    m_latestSuggestionNewestFirst = newestFirst;
     if (trimmed.isEmpty()) {
         emit suggestionsReady(trimmed, m_home.itemsFor(trendingRowKey));
         return;
     }
-    m_anilist.fetchSuggestions(trimmed);
+    m_anilist.fetchSuggestions(trimmed, newestFirst);
 }
 
 QVariantMap LibraryController::homeRow(const QString &key) const

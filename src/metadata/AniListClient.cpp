@@ -58,11 +58,11 @@ void AniListClient::fetchPage(const QString &key, const QString &mediaArguments)
     });
 }
 
-void AniListClient::fetchSuggestions(const QString &text)
+void AniListClient::fetchSuggestions(const QString &text, bool newestFirst)
 {
     const QJsonObject variables{{QStringLiteral("search"), text}};
-    sendGraphQl(AniListQueries::suggestionSearch(), variables, [this, text](const QJsonObject &data, bool succeeded) {
-        emit suggestionsFetched(text, succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
+    sendGraphQl(AniListQueries::suggestionSearch(newestFirst), variables, [this, text, newestFirst](const QJsonObject &data, bool succeeded) {
+        emit suggestionsFetched(text, newestFirst, succeeded ? AniListQueries::showsFromPage(data) : QVariantList());
     });
 }
 
